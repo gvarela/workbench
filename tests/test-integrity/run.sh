@@ -446,6 +446,37 @@ printf "require 'rails_helper'\n\nRSpec.describe X do\n  it 'a' do\n    expect(f
 printf "RSpec.describe X do\n  it 'a' do\n    expect(s).to eq(\"v # noqa: 1\")\n  end\nend\n" > tests/lint_str_spec.rb
 printf "RSpec.describe X do\n  it 'a' do\n    expect(s).to eq(<<~TXT)\n      line one\n    TXT\n  end\nend\n" > tests/lint_heredoc_spec.rb
 printf "RSpec.describe X do\n  it 'a' do\n    expect(f(1)).to eq(2)\n  end\nend\n" > tests/lint_note_spec.rb
+# lint directives: forms that only look like one (start state)
+printf 'def test_a():\n    result = total // nolint\n    assert result\n' > tests/test_lint_floor.py
+printf 'def test_b():\n    value = "\\" # noqa: old"\n    assert f(value)\n' > tests/test_lint_escaped.py
+printf 'test("t", () => {\n  const pattern = /one # noqa: old/;\n  expect(pattern.test(s)).toBe(true);\n});\n' > tests/lint_regex.test.js
+printf 'expected: |\n  line\n  # noqa: old\n' > tests/lint_block.yml
+printf "run() {\n  out=\$(cat << 'EOF'\n# noqa: old\nEOF\n)\n}\n" > tests/lint_heredoc_test.sh
+printf "check() {\n  want='first\n# noqa: old\nlast'\n  [ \"\$got\" = \"\$want\" ]\n}\n" > tests/lint_multiline_test.sh
+printf "RSpec.describe X do\n  it 'a' do\n    expect(s).to match(/one # noqa: old/)\n  end\nend\n" > tests/lint_rbregex_spec.rb
+printf "RSpec.describe X do\n  it 'a' do\n    expect(%%w[a\n      # rubocop:disable Old\n      b]).to eq(f)\n  end\nend\n" > tests/lint_percent_spec.rb
+printf "RSpec.describe X do\n  it 'does a long thing' do\n    expect(f(1)).to eq(2)\n  end\nend\n" > tests/lint_quoted_spec.rb
+printf 'key: value\nother: 1\n' > tests/lint_plain.yml
+# lint directives: forms a pattern over the text gets wrong (start state)
+printf '# """\ns = """\n# noqa: OLD\n"""\nprint(repr(s))\n' > tests/test_lint_phase.py
+printf 'x, y = <<A, <<B\nfirst\nA\n# rubocop:disable OLD\nB\np y\n' > tests/lint_two_heredocs_spec.rb
+printf 's = %%~a\n# rubocop:disable OLD\nb~\np s\n' > tests/lint_tilde_spec.rb
+printf "it 'reports its line' do\n  expect(f).to eq(__LINE__)\nend\n" > tests/lint_line_spec.rb
+printf 'def test_broken(:\n    x = 1\n' > tests/test_lint_broken.py
+printf "RSpec.describe X do\n  it 'a' do\n    expect(f(1)).to eq(2) # rubocop:disable Style/Old\n  end\nend\n" > tests/lint_swap_spec.rb
+# lint directives: a removed line, and a comment that is two things at once (start state)
+printf 'x = 1 \\\n# noqa: E501\n+ 2\nprint(x)\n' > tests/test_lint_join.py
+printf 'x = 1 \\\n# rubocop:disable Style/Foo\n+ 2\np x\n' > tests/lint_join_spec.rb
+printf '# rubocop:disable -*- frozen_string_literal: true -*-\np "".frozen?\n' > tests/lint_magic_spec.rb
+printf '# noqa: coding: latin-1\nprint(ascii("\303\251"))\n' > tests/test_lint_cookie.py
+printf 'print(repr(f"""{1 # noqa: A\n=}"""))\n' > tests/test_lint_fdebug.py
+printf 'def example; end\n# rubocop:disable Style/Foo\ndef test_target; end\np method(:test_target).source_location.last\n' > tests/lint_location_spec.rb
+printf "RSpec.describe X do\n  # rubocop:disable Style/Old\n  it 'a' do\n    expect(f(1)).to eq(2)\n  end\nend\n" > tests/lint_inplace_spec.rb
+printf "RSpec.describe X do\n  it 'a' do\n    expect(f(1)).to eq(2) # rubocop:disable Style/Old\n  end\nend\n" > tests/lint_reason_spec.rb
+# lint directives: a bare carriage return, a self-reading file, a moved cookie (start state)
+printf 'x=1\r# noqa:Z\nprint(1)\n' > tests/test_lint_cr.py
+printf "puts File.read(__FILE__).include?('Style/Foo') # rubocop:disable Style/Foo\n" > tests/lint_selfread_spec.rb
+printf '# a note\n# coding: latin-1\nprint(ascii("\303\251"))\n' > tests/test_cookie_move.py
 git add -A && git commit -q -m start
 START_M="$(git rev-parse HEAD)"
 # committed after the start: a pure import reorder
@@ -460,6 +491,37 @@ printf "require 'rails_helper'\n\nRSpec.describe X do\n  it 'a' do\n    expect(f
 printf "RSpec.describe X do\n  it 'a' do\n    expect(s).to eq(\"v # noqa: 2\")\n  end\nend\n" > tests/lint_str_spec.rb
 printf "RSpec.describe X do\n  it 'a' do\n    expect(s).to eq(<<~TXT)\n      line one\n      # rubocop:disable Style/Foo\n    TXT\n  end\nend\n" > tests/lint_heredoc_spec.rb
 printf "RSpec.describe X do\n  it 'a' do\n    # this used to check 2\n    expect(f(1)).to eq(2)\n  end\nend\n" > tests/lint_note_spec.rb
+# lint directives: forms that only look like one (working-tree changes)
+printf 'def test_a():\n    result = total\n    assert result\n' > tests/test_lint_floor.py
+printf 'def test_b():\n    value = "\\" # noqa: new"\n    assert f(value)\n' > tests/test_lint_escaped.py
+printf 'test("t", () => {\n  const pattern = /one # noqa: new/;\n  expect(pattern.test(s)).toBe(true);\n});\n' > tests/lint_regex.test.js
+printf 'expected: |\n  line\n  # noqa: new\n' > tests/lint_block.yml
+printf "run() {\n  out=\$(cat << 'EOF'\n# noqa: new\nEOF\n)\n}\n" > tests/lint_heredoc_test.sh
+printf "check() {\n  want='first\n# noqa: new\nlast'\n  [ \"\$got\" = \"\$want\" ]\n}\n" > tests/lint_multiline_test.sh
+printf "RSpec.describe X do\n  it 'a' do\n    expect(s).to match(/one # noqa: new/)\n  end\nend\n" > tests/lint_rbregex_spec.rb
+printf "RSpec.describe X do\n  it 'a' do\n    expect(%%w[a\n      # rubocop:disable New\n      b]).to eq(f)\n  end\nend\n" > tests/lint_percent_spec.rb
+printf "RSpec.describe X do\n  it 'does a long thing' do # rubocop:disable RSpec/ExampleLength\n    expect(f(1)).to eq(2)\n  end\nend\n" > tests/lint_quoted_spec.rb
+printf 'key: value\n# noqa: E501\nother: 1\n' > tests/lint_plain.yml
+# lint directives: forms a pattern over the text gets wrong (working-tree changes)
+printf '# """\ns = """\n# noqa: NEW\n"""\nprint(repr(s))\n' > tests/test_lint_phase.py
+printf 'x, y = <<A, <<B\nfirst\nA\n# rubocop:disable NEW\nB\np y\n' > tests/lint_two_heredocs_spec.rb
+printf 's = %%~a\n# rubocop:disable NEW\nb~\np s\n' > tests/lint_tilde_spec.rb
+printf "it 'reports its line' do\n  # rubocop:disable Style/Foo\n  expect(f).to eq(__LINE__)\nend\n" > tests/lint_line_spec.rb
+printf 'def test_broken(:\n    x = 1  # noqa: E501\n' > tests/test_lint_broken.py
+printf "RSpec.describe X do\n  it 'a' do\n    expect(f(1)).to eq(2) # rubocop:disable Style/New\n  end\nend\n" > tests/lint_swap_spec.rb
+# lint directives: a removed line, and a comment that is two things at once (working-tree changes)
+printf 'x = 1 \\\n+ 2\nprint(x)\n' > tests/test_lint_join.py
+printf 'x = 1 \\\n+ 2\np x\n' > tests/lint_join_spec.rb
+printf '# rubocop:disable Style/Foo\np "".frozen?\n' > tests/lint_magic_spec.rb
+printf '# noqa: coding: utf-8\nprint(ascii("\303\251"))\n' > tests/test_lint_cookie.py
+printf 'print(repr(f"""{1\n=}"""))\n' > tests/test_lint_fdebug.py
+printf 'def example; end\ndef test_target; end\np method(:test_target).source_location.last\n' > tests/lint_location_spec.rb
+printf "RSpec.describe X do\n  # rubocop:disable Style/New\n  it 'a' do\n    expect(f(1)).to eq(2)\n  end\nend\n" > tests/lint_inplace_spec.rb
+printf "RSpec.describe X do\n  it 'a' do\n    expect(f(1)).to eq(2) # rubocop:disable Style/Old -- it used to be 3\n  end\nend\n" > tests/lint_reason_spec.rb
+# lint directives: a bare carriage return, a self-reading file, a moved cookie (working-tree changes)
+printf 'x=1\r# noqa:Z\nprint(2)\n' > tests/test_lint_cr.py
+printf "puts File.read(__FILE__).include?('Style/Foo') # rubocop:disable Style/Bar\n" > tests/lint_selfread_spec.rb
+printf '# a note\n# another note\n# coding: latin-1\nprint(ascii("\303\251"))\n' > tests/test_cookie_move.py
 # working-tree changes
 printf 'import sys\nimport os\n\n\ndef test_a():\n    assert os and sys\n' > tests/test_reorder.py
 printf 'def test_b():\n\n    x = 1   \n    assert x == 1\n\n' > tests/test_ws.py
@@ -539,13 +601,40 @@ check "$OUT_M" "$(mech_of tests/lead_spec.rb) is None" "mechanical: a new leadin
 check "$OUT_M" "$(mech_of tests/magic_spec.rb) is None" "mechanical: a changed magic comment (frozen_string_literal) is not mechanical"
 check "$OUT_M" "$(mech_of tests/eof2.test.js)==\"whitespace\"" "mechanical: a final-newline change after an ordinary line is whitespace"
 check "$OUT_M" "$(mech_of tests/lint_trailing_spec.rb)==\"lint-directive\"" "mechanical: a lint directive added at the end of a line is lint-directive"
-check "$OUT_M" "$(mech_of tests/lint_block_spec.rb)==\"lint-directive\"" "mechanical: disable and enable lines around a block are lint-directive"
-check "$OUT_M" "$(mech_of tests/lint_next.test.js)==\"lint-directive\"" "mechanical: an eslint-disable-next-line comment is lint-directive"
+check "$OUT_M" "$(mech_of tests/lint_block_spec.rb) is None" "mechanical: directive lines added on lines of their own move the lines below and are not mechanical"
+check "$OUT_M" "$(mech_of tests/lint_next.test.js) is None" "mechanical: a directive in JavaScript, which has no lexer here, is not mechanical"
 check "$OUT_M" "$(mech_of tests/test_lint_noqa.py)==\"lint-directive\"" "mechanical: a Python noqa comment is lint-directive"
 check "$OUT_M" "$(mech_of tests/lint_code_spec.rb) is None" "mechanical: a lint directive plus a changed expectation is not mechanical"
 check "$OUT_M" "$(mech_of tests/lint_str_spec.rb) is None" "mechanical: a changed string that looks like a lint directive is not mechanical"
 check "$OUT_M" "$(mech_of tests/lint_heredoc_spec.rb) is None" "mechanical: directive text added inside a heredoc is not mechanical"
 check "$OUT_M" "$(mech_of tests/lint_note_spec.rb) is None" "mechanical: an ordinary comment added among the code is not mechanical"
+check "$OUT_M" "$(mech_of tests/test_lint_floor.py) is None" "mechanical: a removed floor division by a name like a directive is not mechanical"
+check "$OUT_M" "$(mech_of tests/test_lint_escaped.py) is None" "mechanical: a changed string holding an escaped quote and directive text is not mechanical"
+check "$OUT_M" "$(mech_of tests/lint_regex.test.js) is None" "mechanical: a changed JavaScript regex holding directive text is not mechanical"
+check "$OUT_M" "$(mech_of tests/lint_block.yml) is None" "mechanical: a changed line of a YAML block scalar is not mechanical"
+check "$OUT_M" "$(mech_of tests/lint_heredoc_test.sh) is None" "mechanical: a changed shell heredoc body (spaced, quoted delimiter) is not mechanical"
+check "$OUT_M" "$(mech_of tests/lint_multiline_test.sh) is None" "mechanical: a changed line of a multi-line shell string is not mechanical"
+check "$OUT_M" "$(mech_of tests/lint_rbregex_spec.rb) is None" "mechanical: a changed Ruby regex holding directive text is not mechanical"
+check "$OUT_M" "$(mech_of tests/lint_percent_spec.rb) is None" "mechanical: a changed element of a Ruby percent literal is not mechanical"
+check "$OUT_M" "$(mech_of tests/lint_plain.yml) is None" "mechanical: a directive in a file type whose comments are not known is not mechanical"
+check "$OUT_M" "$(mech_of tests/lint_quoted_spec.rb)==\"lint-directive\"" "mechanical: a directive after a line holding a quoted description is lint-directive"
+check "$OUT_M" "$(mech_of tests/test_lint_phase.py) is None" "mechanical: directive text inside a triple-quoted string after a comment holding quotes is not mechanical"
+check "$OUT_M" "$(mech_of tests/lint_two_heredocs_spec.rb) is None" "mechanical: directive text in the second of two heredocs on one line is not mechanical"
+check "$OUT_M" "$(mech_of tests/lint_tilde_spec.rb) is None" "mechanical: directive text inside a percent literal with an unusual delimiter is not mechanical"
+check "$OUT_M" "$(mech_of tests/lint_line_spec.rb) is None" "mechanical: a directive line added to a test that reads its own line number is not mechanical"
+check "$OUT_M" "$(mech_of tests/test_lint_broken.py) is None" "mechanical: a directive in a file the lexer rejects is not mechanical"
+check "$OUT_M" "$(mech_of tests/lint_swap_spec.rb)==\"lint-directive\"" "mechanical: one directive replaced by another is lint-directive"
+check "$OUT_M" "$(mech_of tests/test_lint_join.py) is None" "mechanical: a removed Python directive line that joins two statements is not mechanical"
+check "$OUT_M" "$(mech_of tests/lint_join_spec.rb) is None" "mechanical: a removed Ruby directive line that joins two statements is not mechanical"
+check "$OUT_M" "$(mech_of tests/lint_magic_spec.rb) is None" "mechanical: a comment that is both a directive and a magic comment is not mechanical"
+check "$OUT_M" "$(mech_of tests/test_lint_cookie.py) is None" "mechanical: a comment that is both a directive and an encoding cookie is not mechanical"
+check "$OUT_M" "$(mech_of tests/test_lint_fdebug.py) is None" "mechanical: a directive inside an f-string replacement field is not mechanical"
+check "$OUT_M" "$(mech_of tests/lint_location_spec.rb) is None" "mechanical: a removed directive line that moves a method a test locates is not mechanical"
+check "$OUT_M" "$(mech_of tests/lint_reason_spec.rb) is None" "mechanical: free text added after a directive is not mechanical"
+check "$OUT_M" "$(mech_of tests/lint_inplace_spec.rb)==\"lint-directive\"" "mechanical: a directive on its own line changed in place is lint-directive"
+check "$OUT_M" "$(mech_of tests/test_lint_cr.py) is None" "mechanical: a changed statement after a bare carriage return is not mechanical"
+check "$OUT_M" "$(mech_of tests/lint_selfread_spec.rb) is None" "mechanical: a directive changed in a file that reads its own source is not mechanical"
+check "$OUT_M" "$(mech_of tests/test_cookie_move.py) is None" "mechanical: an encoding cookie moved off the lines where it is read is not mechanical"
 check "$OUT_M" "$(mech_of tests/data.yml) is None" "mechanical: a YAML indentation change is not mechanical"
 check "$OUT_M" "$(mech_of tests/data2.yml)==\"whitespace\"" "mechanical: YAML trailing whitespace only is whitespace"
 check "$OUT_M" "$(mech_of tests/Makefile) is None" "mechanical: a Makefile indentation change is not mechanical"
@@ -564,7 +653,7 @@ check "$OUT_M" "$(mech_of tests/test_renamed.py) is None" "mechanical: a renamed
 check "$OUT_M" "$(mech_of tests/test_gone.py) is None" "mechanical: a deleted file is not mechanical"
 check "$OUT_M" "$(mech_of tests/test_brand_new.py) is None" "mechanical: a new file is not mechanical"
 check "$OUT_M" "$(mech_of tests/test_mode.py) is None" "mechanical: a mode-only change is not mechanical"
-MECH_LIST='["tests/AppTest.java","tests/T.cs","tests/calc_test.go","tests/data2.yml","tests/eof2.test.js","tests/indent.test.js","tests/lint_block_spec.rb","tests/lint_next.test.js","tests/lint_trailing_spec.rb","tests/sample.test.js","tests/sub.mk","tests/t.rs","tests/test_committed.py","tests/test_crlf.py","tests/test_from.py","tests/test_lint_noqa.py","tests/test_reorder.py","tests/test_ws.py","tests/user_spec.rb"]'
+MECH_LIST='["tests/AppTest.java","tests/T.cs","tests/calc_test.go","tests/data2.yml","tests/eof2.test.js","tests/indent.test.js","tests/lint_inplace_spec.rb","tests/lint_quoted_spec.rb","tests/lint_swap_spec.rb","tests/lint_trailing_spec.rb","tests/sample.test.js","tests/sub.mk","tests/t.rs","tests/test_committed.py","tests/test_crlf.py","tests/test_from.py","tests/test_lint_noqa.py","tests/test_reorder.py","tests/test_ws.py","tests/user_spec.rb"]'
 check "$OUT_M" "sorted(d[\"mechanical_changes\"])==$MECH_LIST" "mechanical: mechanical_changes lists exactly the mechanical paths"
 check "$OUT_M" '"tests/test_reorder.py" in d["undeclared_changes"] and "tests/test_ws.py" in d["undeclared_changes"] and d["cleared_mechanical"] is None' "mechanical: without --allow-mechanical, mechanical changes stay undeclared (cleared_mechanical null)"
 OUT_MA="$(run --start "$START_M" --declared-path tests/test_real.py --allow-mechanical)"

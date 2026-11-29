@@ -31,6 +31,7 @@ Show the exact entry, with the repository's format command in place, and say wha
 }
 ```
 
+- Check that the format command acts on the path it is given and nothing else: read the script or the tool's documentation. A wrapper that formats the whole repository would rewrite files no agent touched after every edit; do not offer the hook for one, and say why.
 - Use the format command exactly as the profile gives it. If it handles only some file types, narrow the entry with an `if` rule such as `"if": "Edit(*.rb)"`, one entry per type.
 - The command needs `jq`. Where the repository cannot rely on it, point the entry at a small script in the repository that reads `.tool_input.file_path` from standard input.
 - Say what it does not cover: a file changed by a shell command does not trigger it, and a formatter cannot fix what needs a decision. The lint checks before each verification still run.

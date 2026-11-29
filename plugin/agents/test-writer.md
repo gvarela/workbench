@@ -47,7 +47,9 @@ Before the task's worker runs, you write the tests the task needs beyond its out
 
 ## Request mode
 
-A worker stopped and asked for a test. Write or update what it asked for, run it, and report the red.
+A worker stopped and asked for a test. Write or update what it asked for, run it, and report the red. One request is different, and has no red run:
+
+A request that reads `style only: <file>` comes from the coordinator before a task starts: the file fails the repository's lint as it stands. Fix only what the lint command reports, with the formatter, a re-sorted import, whitespace, or a lint directive comment. Change no assertion, expected value, fixture, or name. If the lint cannot be satisfied that way, change nothing and report blocked with what it would take. This is the one way you touch a committed outer test outside rewrite mode, and only because nothing a test runner reads may change. The report's Per changed test line reads `style only`, and its Red run line reads `none (style only)`.
 
 - **A test added on code that already works has no red.** When the request closes a gap a verifier found and the code is correct, the new test passes on its first run. Say so in the Red field (`no red: the code already satisfies this; added to close <the gap>`). Show it can fail only with `wb-plant-defect`, as "Planted defects" in [non-interactive-shell.md](../docs/reference/non-interactive-shell.md) describes, with the verifier's surviving defect as the case; without the runner, say it was not shown. Never edit, move, or temporarily change a production file to produce a failure, not even to restore it afterwards: the working tree holds a task's uncommitted work, and the verifier's fingerprint treats any change under it as a void run.
 - **Reframe a request that describes the implementation** (which function to call, which internal state to check): restate it as inputs and observable results from the criterion's example, write that test, and put the pushback in the report. If you cannot find a behavior to pin, report blocked and say why.

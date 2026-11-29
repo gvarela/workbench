@@ -42,7 +42,7 @@ A reply changes only the lines it addresses. Silence changes nothing: a line the
 
 A stage that makes a line stricter than the line it refines (only or never, a fixed placement, a word list, an exact layout) marks it `narrows: <how>` and lists it for the person, quoted, under "Choices I made that tighten your intent" when it asks for approval. Approval covers only the narrowings it listed.
 
-A narrowing found later that was never listed is an aim, unless its source line is hard or it protects safety, data integrity, or honesty of evidence: then its purpose stays hard while its mechanism stays an aim ([Purpose and mechanism](#purpose-and-mechanism)), and the missing listing is a design defect, corrected through `/wb:create_design` by listing it for the person.
+A narrowing found later that was never listed is an aim, unless its source line is hard: then its purpose stays hard while its mechanism stays an aim ([Purpose and mechanism](#purpose-and-mechanism)), and the missing listing is a design defect, corrected through `/wb:create_design` by listing it for the person.
 
 ## Purpose and mechanism
 
