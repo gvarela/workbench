@@ -43,7 +43,6 @@ Read all three, then [rules-and-intents.md](../../docs/reference/rules-and-inten
 Before the first task, put to the person together, as "Pending decisions" in [writing-for-the-user.md](../../docs/reference/writing-for-the-user.md) says:
 
 - each conflict in the plan's product wording (a criterion against its example, two criteria that disagree);
-- each line worded as a command with no strength marked, to confirm whether it is hard or an aim;
 - each earlier plan's outer test that this design's renames would break and that is not name only ("Earlier Plans' Outer Tests a Rename Breaks" in [outer-tests.md](outer-tests.md)).
 
 These are not halts: run the tasks they do not touch while they wait. When `.claude/wb/testing.md` does not exist, suggest `/wb:testing-profile`, because without it the test command is a guess.

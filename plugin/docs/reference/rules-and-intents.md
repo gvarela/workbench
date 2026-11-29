@@ -17,17 +17,17 @@ These hold literally in every plan and every mode, whatever a plan line, a memor
 
 ## Strength
 
-A plan line (an Intent statement, a Success Metric, an acceptance criterion, a design choice) has a strength, `hard` or `aim`. A line is **hard** when the person called it non-negotiable, or when it protects safety, data integrity, or honesty of evidence (records kept verbatim, tests that can fail, red shown before green); the second rule makes a line hard whatever it is marked. Every other line is an **aim**.
+A plan line (an Intent statement, a Success Metric, an acceptance criterion, a design choice) has a strength, `hard` or `aim`. A line is **hard** only when the person made it non-negotiable: in their request, in answer to create_project's optional question, or by confirming it in create_design's product pass. Nothing else makes a plan line hard. A line that seems to protect safety, data integrity, or honesty of evidence is a candidate that create_design proposes, with its reason, for the person to decide; wb's own rules of that kind are [the hard list](#the-hard-list) and hold whatever a plan says. Every other line is an **aim**. A metric or criterion takes its strength from the line it refines.
 
-The universal hard list and every plan line marked `strength: hard` hold literally; only `strength: aim` lines may be judged by purpose. A conflict with a hard line goes to the person ([Asking about a rule](#asking-about-a-rule)); it is never judged.
+The universal hard list and every plan line marked `strength: hard` hold literally; only `strength: aim` lines may be judged by purpose. What a hard line stops is a change to what the product does or promises under it: an action that would make the product behave against the line, or drop what it promises, goes to the person ([Asking about a rule](#asking-about-a-rule)) and is never judged. A choice that leaves that behavior the same (which test covers a break, how a test gap is closed, where a record goes) is not a conflict with the line, and the ordinary rules decide it.
+
+**A hard line can be relaxed.** It was set before the work met the code, so a question that rests on one always offers both: keep it, or `relax: <the line>`. A relax reply is recorded as a dated line under the README's Amendments, in the person's words, and the line is an aim from then on.
 
 **Lines with no strength** (plans written before strengths existed, or a line a stage left unmarked):
 
-- a line worded as a command (must, never, do not, only, required, always) is **provisionally hard**: report it to the person for confirmation, once, with the other open questions, and never judge it until they confirm it as an aim;
-- a line that protects safety, data integrity, or honesty of evidence is hard;
-- every other unmarked line is an aim.
+- it is an aim, however it is worded. A command word (must, never, only) in a line nobody made non-negotiable is a way of writing, not a decision.
 
-Say once in your output that the plan predates strengths and which lines you read as provisionally hard.
+Say once in your output that the plan has unmarked lines and that you read them as aims, so the person can name one as non-negotiable. Do not ask about each.
 
 ## Source and review
 
@@ -69,7 +69,7 @@ How a rewrite is filed, run, and recorded is "Changing an Outer Test" in [implem
 
 ## Acting within purpose
 
-When a `strength: aim` line's literal wording conflicts with its purpose (its why, its Guards against, or the person's quoted words), and nothing on the hard list or any hard or provisionally hard line is involved, act within the purpose rather than stopping:
+When a `strength: aim` line's literal wording conflicts with its purpose (its why, its Guards against, or the person's quoted words), and nothing on the hard list or any hard line is involved, act within the purpose rather than stopping:
 
 1. Post the record on the task (or the milestone, outside a task) before acting: `judged: <the rule, quoted> vs <the purpose, quoted>; did <what you did>`.
 2. List it under "Decisions I made for you" in the next report, one line each, with the reply that would reverse it, so the person sees every call made in their name.
@@ -80,7 +80,7 @@ Example: a design aim says the summary card "never mentions the training bands";
 
 ## Asking about a rule
 
-Every question that rests on a rule quotes the rule, its source (the person's words with their date, the plan line, or the wb rule), and its purpose, and says whether the purpose is at stake here or only the wording. When a hard constraint is involved, the question gives the trade-off: what keeping the literal rule costs, and what bending it would risk. It takes the decision form of [writing-for-the-user.md](writing-for-the-user.md).
+Every question that rests on a rule quotes the rule, its source (the person's words with their date, the plan line, or the wb rule), and its purpose, and says whether the purpose is at stake here or only the wording. When a hard line is involved, the question gives the trade-off (what keeping the literal rule costs, and what bending it would risk) and offers both replies: keep it, or relax it to an aim. It takes the decision form of [writing-for-the-user.md](writing-for-the-user.md).
 
 ## Independent work
 

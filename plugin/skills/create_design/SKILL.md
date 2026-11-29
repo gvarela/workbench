@@ -20,7 +20,7 @@ design.md records architectural decisions and the reasoning behind them: what to
 
 ## Initial Response
 
-This stage needs from you: confirmation of which design layers apply (product, technical, program), answers to what each pass asks, approval of the approach, the refined metrics, the acceptance criteria with how each will be proven and their harness decisions, each listed choice that tightens your intent, and each case the design leaves unhandled; for each of this plan's open questions, an answer, an owner to defer it to, or a ruling that it is not this plan's question.
+This stage needs from you: confirmation of which design layers apply (product, technical, program), answers to what each pass asks, which few lines are non-negotiable (it proposes, you decide), approval of the approach, the refined metrics, the acceptance criteria with how each will be proven and their harness decisions, each listed choice that tightens your intent, and each case the design leaves unhandled; for each of this plan's open questions, an answer, an owner to defer it to, or a ruling that it is not this plan's question.
 
 When invoked, check for arguments:
 
@@ -81,7 +81,7 @@ const designFile = `${projectDir}/design.md`;
    - Note any existing design decisions
    - Identify what needs updating
 
-3. **Read README.md FULLY** and record the `## Intent` section: Goal, the "Success looks like" statements, Non-goals, and any Amendments lines, each with its why, source, review status, and strength; read a line with no strength as [Strength](../../docs/reference/rules-and-intents.md#strength) says, and put each provisionally hard line to the user with the open questions. Also read research.md's `## Intent Coverage` section: statements the research never touched need a metric or an explicit deferral. Plans without an Intent section: note "no Intent section (plan predates 3.0.0)"; the product pass then originates metrics as before.
+3. **Read README.md FULLY** and record the `## Intent` section: Goal, the "Success looks like" statements, Non-goals, and any Amendments lines, each with its why, source, review status, and strength; read a line with no strength as an aim ([Strength](../../docs/reference/rules-and-intents.md#strength)). Also read research.md's `## Intent Coverage` section: statements the research never touched need a metric or an explicit deferral. Plans without an Intent section: note "no Intent section (plan predates 3.0.0)"; the product pass then originates metrics as before.
 
 4. **Read the plan's existing material.** design.md is the only document the later stages carry forward (tasks are derived from it, and a worker reads its task and nothing else), so a design this document does not name is never built to, however much of a session went into it. The README's Existing Material list is the index; bring it up to date before you rely on it:
    - Read each item it lists.
@@ -186,9 +186,14 @@ Confirm, or tell me which to change.
 
    A design that shows something a Non-goal rules out, or that the Goal does not cover, is an Intent question (item 4), not a scope default.
 
-7. **What it must do**: draft each acceptance criterion's statement, one per changed behavior: Given, When, Then, its examples, the metric it refines, what it guards against, its strength, and any narrowing. Where each is observed and how it is proven wait for the program pass.
+7. **What it must do**: draft each acceptance criterion's statement, one per changed behavior: Given, When, Then, its examples, the metric it refines, what it guards against, and any narrowing. Its strength comes from the line it refines and is settled in item 9. Where each is observed and how it is proven wait for the program pass.
 
 8. **Scope**: what is in, and what is out with the reason.
+
+9. **What is non-negotiable**: with the criteria drafted, settle strength. This is the stage that can, because the rules are now concrete. Propose the few lines you would stop the build for, usually none to three: each quoted, with what goes wrong for a user or the business if it breaks, and why you think it cannot be traded (it protects money, data, safety, or a promise already made). Say once what the label does: "a non-negotiable line stops the build and asks you whenever the work would make the product behave against it; everything else I use judgment on, and tell you after." Include every line the README already records as hard, so the person can keep or relax it now that it is concrete. The person confirms, changes, or adds their own. Then:
+   - a confirmed line gets `strength: hard` on its README Intent line and a dated Amendments line quoting the person's reply; a rule that is no Intent line yet is added as one, in their words;
+   - a metric or criterion is `hard` only when the line it refines is; every other one is an `aim`, whatever its wording and whatever it protects;
+   - with no reply on this item, nothing becomes hard. Never mark a line hard on your own reading.
 
 This pass writes Problem Statement, Success Metrics, Experience, Scope Definition, and the statement lines of each Acceptance Criterion.
 
@@ -298,6 +303,9 @@ Before presenting, spawn `wb:judge` with no `model` parameter and this prompt: `
 
    Needs your decision:
    - [each open question and each Pending Decision, by name, in the Open Question Message form from templates.md; or "Nothing needs your decision"]
+
+   Non-negotiable (the build stops and asks you before the product goes against these):
+   - [each hard line, quoted, with who made it so and when: your request, your answer at project start, or your reply in the product pass; or "None: every line is an aim, and I use judgment on all of them"]
 
    Choices I made that tighten your intent (your approval covers only these):
    - [each narrowing in all five lines of the templates.md → **Narrowings** form, its quoted text the Then line (or metric) copied verbatim from design.md, never paraphrased; or "None: every metric and criterion checks its statement as written"]

@@ -32,7 +32,7 @@ The rest holds as in `/wb:implement`: only what tasks.md specifies; one plain co
 
 **⛔ BARRIER 1: research.md, design.md, and tasks.md read in full — work built on partial reads carries the gaps into every task**
 
-Read all three, then [rules-and-intents.md](../../docs/reference/rules-and-intents.md): the hard list and every line marked `strength: hard` hold literally. Before the first task, put to the person together ("Pending decisions" in [writing-for-the-user.md](../../docs/reference/writing-for-the-user.md)) each conflict in the plan's product wording, each command-worded line with no strength marked, and each earlier plan's outer test this design's renames would break and that is not name only ("Earlier Plans' Outer Tests a Rename Breaks" in [outer-tests.md](../implement/outer-tests.md)). Run the tasks those do not touch while they wait.
+Read all three, then [rules-and-intents.md](../../docs/reference/rules-and-intents.md): the hard list and every line marked `strength: hard` hold literally. Before the first task, put to the person together ("Pending decisions" in [writing-for-the-user.md](../../docs/reference/writing-for-the-user.md)) each conflict in the plan's product wording and each earlier plan's outer test this design's renames would break and that is not name only ("Earlier Plans' Outer Tests a Rename Breaks" in [outer-tests.md](../implement/outer-tests.md)). Run the tasks those do not touch while they wait.
 
 Then check beads: `bd info`, `bd context`, and `bd show [epic-id]` (from tasks.md frontmatter `beads_epic`) must work; otherwise follow [beads-not-initialized.md](../../docs/reference/beads-not-initialized.md) and stop. Frontmatter without beads ids: tell the person to run `/wb:create_tasks`.
 
