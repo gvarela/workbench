@@ -32,7 +32,7 @@ wb 5 answers each: tests come first, from someone else; the product is run at ev
 
 | Stage | wb 4 | wb 5 |
 | ------- | ------ | ------ |
-| `create_project` | Goal, success statements, non-goals | Each Intent line also records why it exists, whose words it is, and whether it is a hard limit or an aim. Asks once what is already designed or decided, and starts an Existing Material list in the README. |
+| `create_project` | Goal, success statements, non-goals | Each Intent line also records why it exists, whose words it is, and its strength: non-negotiable only where you stated a limit, otherwise an aim until design. Asks once what is already designed or decided, and starts an Existing Material list in the README. |
 | `create_research` | Facts about the code | Also a Testing Conventions section, and where the code does one thing two ways, both patterns and any stated rule about them. |
 | `explore_design` | A discussion that records one decision | Says whether each decision is a product, technical, or program one, and records what it settled for each, so design does not ask again. |
 | `create_design` | One discussion; a Functional Requirements checklist | Three passes (product, technical, program), each closed before the next. Acceptance criteria with real examples replace the checklist. See [Design](#design). |
@@ -45,7 +45,7 @@ wb 5 answers each: tests come first, from someone else; the product is run at ev
 
 `/wb:create_design` is where most of the new questions are.
 
-- **Three passes.** Product (the problem, what success is, what a person sees and does, what it must do, scope), technical (the approach, the architecture, what the examples leave out, what it relies on outside the repository, how it runs in production), and program (how new parts are called, where tests observe each criterion, which patterns to follow). It proposes which passes apply and you confirm. design.md records each as open, closed, or skipped, so you can stop after a pass and run the command again later, in a fresh session if you like.
+- **Three passes.** Product (the problem, what success is, what a person sees and does, what it must do, scope, and which few lines are non-negotiable), technical (the approach, the architecture, what the examples leave out, what it relies on outside the repository, how it runs in production), and program (how new parts are called, where tests observe each criterion, which patterns to follow). It proposes which passes apply and you confirm. design.md records each as open, closed, or skipped, so you can stop after a pass and run the command again later, in a fresh session if you like.
 - **Acceptance criteria.** One per changed behavior: Given, When, Then, a real example, where the result is observed, how it will be proven in the running product, what it guards against, and whether it is a hard limit or an aim. Each becomes one outer test.
 - **What the examples leave out.** For each place a criterion is observed, design asks what input nobody showed, what happens when a step fails partway, and who else calls what changes. Each answer becomes a criterion, a case listed for your approval as left unhandled, or one that cannot happen.
 - **Existing designs.** A mockup or a design handed to you, from wb or anywhere else, is found through the README's Existing Material list. For each screen the plan touches, you approve one scope list: built to the design, left out with reasons, and touched but not designed.
@@ -101,7 +101,7 @@ What this means for you:
 | File | Written by | Purpose |
 | ------ | ------------ | --------- |
 | `.claude/wb/testing.md` | `/wb:testing-profile`, on your confirmation | Test commands, levels, seams, your choices, and how to run the product for proof |
-| `.claude/wb/profile.md` | `/wb:create_design`, on your yes | Guidelines for when written rules and existing code disagree |
+| `.claude/wb/profile.md` | `/wb:create_design` and `/wb:implement`, on your yes | Guidelines for when written rules and existing code disagree, and the format and lint commands CI runs on changed files |
 | README `## Existing Material` | `create_project`, extended by design and exploration | Where designs, mockups, and earlier decisions for the plan live |
 | design.md `design_layers` | `create_design` | Which design passes are open, closed, or skipped |
 | Comments on beads issues | every agent | Test-writer reports, worker reports, verification reports, defect ledgers, proof |
@@ -112,7 +112,7 @@ A plan whose design.md has no Acceptance Criteria section was written before wb 
 
 - `implement` says the plan predates 5.0.0, writes no outer tests, and makes no `red(AC-n)` commits.
 - Everything else applies: workers do not edit tests, the task's tests come from the test-writer, the verifier checks test integrity, and checkpoints run the three agents.
-- Intent lines with no strength: one worded as a command (must, never, only) is treated as provisionally hard and put to you to confirm; others are aims.
+- Intent lines with no strength are aims, however they are worded. `create_design` proposes which few lines are non-negotiable and you decide.
 
 To get outer tests on such a plan, add Acceptance Criteria to design.md by running `/wb:create_design` again, then `/wb:create_tasks`.
 

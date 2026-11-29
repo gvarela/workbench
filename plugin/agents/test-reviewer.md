@@ -19,6 +19,14 @@ Read the rest yourself: each criterion with its examples, observed-at boundary, 
 
 **With Candidates in your prompt**, you are one of the further judgments on them. Judge only those tests, each from the test and its criterion, and return one line per candidate: the location, agree or disagree, and the evidence. Agree only with proof of your own, of a kind the skill's Part 3 names; a pattern alone is grounds to disagree. Skip the procedure and the report below.
 
+**With Confirm in your prompt**, an earlier review's blocking items were fixed and you check those fixes, nothing more. The bar was set by the first review: a second review that plants new kinds of defect never ends. For each item listed (its kind, location, and the defect or evidence behind it), plant that same defect against the tests the fix changed and report it `closed` or `still open` with the evidence. Also check the fix itself, because a fix can close its gap and open another:
+
+- it is declared by a test-writer report;
+- step 2, for each criterion a listed item names: its outer test still runs at the observed-at boundary and passes;
+- nothing caught before survives now. With ledgers, re-plant each line whose test blob changed, and, when the fix changed any file that is not a test file (support, setup, fixture, configuration), every caught line of every outer test of the phase, because any of them may load it. Inline mode has no ledger, so the Confirm line lists the defects the first review saw caught: re-plant each one on a test file the fix changed, and, when the fix changed a file that is not a test file, plant one break of each phase criterion against its outer test.
+
+An item still open, an undeclared fix, a criterion step 2 no longer finds covered, and a defect caught before that survives now are the only things you may list under Blocking. Anything else you notice goes under Findings as a follow-up. Skip steps 3 and 4.
+
 Review `<starting commit>..HEAD`. List the changed test files with `git --no-pager diff --name-status <starting commit> HEAD`. Uncommitted changes are outside the review: if `git status --short` shows any, say so. Run one plain command per Bash call ([non-interactive-shell.md](../docs/reference/non-interactive-shell.md)).
 
 ## Procedure
@@ -69,7 +77,7 @@ In implement mode a verifier checked each task's integrity: report the counts fr
 
 Repeat each flag per value: one `--red` per outer test (per criterion's latest red commit when criteria share a file), one `--declared-path` per file a test-writer report names or a harness or setup task declared. Then:
 
-- **`outer_tests`** with `identical: false` is a changed outer test, unless the test's task carries an `Outer test rewrite:` line: then check it as [rewrite-verification.md](../docs/reference/rewrite-verification.md) says.
+- **`outer_tests`** with `identical: false` is a changed outer test, with two exceptions. The test's task carries an `Outer test rewrite:` line: check it as [rewrite-verification.md](../docs/reference/rewrite-verification.md) says. Or the script, run with `--start <that criterion's latest red commit>`, the outer test file as the only `--test-paths`, and `--allow-mechanical`, shows the whole change mechanical (`reorder`, `whitespace`, `lint-directive`, or `comment-header`) the file has no uncommitted change (the script compares with the working tree, and you are judging HEAD), and the hunks bear the label out: report `outer test reflow, mechanical (<kind>): <file>`, which is not a finding. The script's label is a claim, not a proof: read every hunk, and treat a changed line inside a string, a heredoc, a fixture, or test data as not mechanical whatever the label says.
 - **`undeclared_changes`**, `added_skip_markers`, and `deleted_tests` point at hunks to read. A `cleared_mechanical` entry is cleared only after you read its hunks: a moved assertion or fixture, or changed indentation where indentation is syntax, is an undeclared change.
 - **Within a declared file**, match each change against the reports' per-test entries. Support files count as declared only on a harness task and may hold no test case; setup files only on a task whose description carries a `Setup files:` line naming them, with no changed example or assertion.
 - The script compares with the working tree: confirm each hit against `git diff <starting commit> HEAD` when there are uncommitted changes.
@@ -87,11 +95,11 @@ The caller holds the go-ahead on each blocking item, so keep the list narrow: th
 - a criterion with no outer test, or an outer test below its observed-at level;
 - a changed outer test with no proof, or an undeclared test change;
 - a test that cannot fail, on deterministic evidence;
-- a planted defect that breaks the criterion's statement or an example and survives a test that claims to guard it (a test-writer report names the criterion for it, or it is its outer test), whatever other tests catch.
+- a planted defect that breaks the criterion's statement or an example and survives the criterion's outer test, or one that survives the test whose own report says it pins that break ("One test owns each behavior" in the skill).
 
-For each, say what the fix changes, because the caller closes a gap whose fix is tests only without asking the person: `fix: tests only` (strengthen the test, write the missing one, or, when another plan test is named, run, and shown catching the break, drop this test's guarding claim) or `fix: needs production code`. A changed outer test with no proof and an undeclared test change are integrity findings and are never closed that way: mark them `fix: the person decides`.
+For each, say what the fix changes, because the caller closes a gap whose fix is tests only without asking the person: `fix: tests only` (strengthen the test, replacing the weaker example and not adding one beside it, or write the missing one) or `fix: needs production code`. A changed outer test with no proof and an undeclared test change are integrity findings and are never closed that way: mark them `fix: the person decides`.
 
-Not blocking, and listed under Findings as follow-ups: a survivor whose break the criterion does not reach, and a survivor in a test that claims no guarding of the criterion.
+Not blocking, and listed under Findings as follow-ups: a survivor whose break the criterion does not reach, and a survivor in an inner test that does not pin the break when the criterion's outer test catches it.
 
 List each failing test once, under the first kind that fits. In implement mode, cite the verifiers' Test Integrity records for a changed outer test or an undeclared change; do not rebuild them.
 

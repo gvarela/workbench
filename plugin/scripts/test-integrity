@@ -50,7 +50,8 @@ Usage: test-integrity --start <commit> [options]
                             are changed again since --start. Without it,
                             earlier_phase_tests is null.
   --allow-mechanical        Leave mechanical changes (import re-sorts,
-                            edge-whitespace-only changes, or leading
+                            edge-whitespace-only changes, lint directive
+                            comments in Python and Ruby, or leading
                             comment-block changes; see "mechanical") out of
                             undeclared_changes, listing them in
                             cleared_mechanical instead. Without it,
@@ -342,7 +343,7 @@ REDS=(${NORM_REDS[@]+"${NORM_REDS[@]}"})
 # repository's index is never written.
 REAL_INDEX="$(g rev-parse --git-path index)"
 TMP_INDEX="$(mktemp)" || exit 2
-trap 'rm -f "$TMP_INDEX" "$TMP_INDEX.lock" "$TMP_INDEX.mech" "$TMP_INDEX.mech.ra" "$TMP_INDEX.mech.rb" "$TMP_INDEX.mech.ba" "$TMP_INDEX.mech.bb" "$TMP_INDEX.fpr" "$TMP_INDEX.fpl" "$TMP_INDEX.fpp" "$TMP_INDEX.fph" "$TMP_INDEX.fpu"' EXIT
+trap 'rm -f "$TMP_INDEX" "$TMP_INDEX.lock" "$TMP_INDEX.mech" "$TMP_INDEX.mech.ra" "$TMP_INDEX.mech.rb" "$TMP_INDEX.mech.ba" "$TMP_INDEX.mech.bb" "$TMP_INDEX.mech.sa" "$TMP_INDEX.mech.sb" "$TMP_INDEX.fpr" "$TMP_INDEX.fpl" "$TMP_INDEX.fpp" "$TMP_INDEX.fph" "$TMP_INDEX.fpu"' EXIT
 # Keep the index's mtime (git uses it to spot same-second edits); with no
 # index, remove the empty file so git starts without one.
 if [ -f "$REAL_INDEX" ]; then cp -p "$REAL_INDEX" "$TMP_INDEX"; else rm -f "$TMP_INDEX"; fi
@@ -687,6 +688,99 @@ ws_lines() {
     ' "$1"
 }
 
+# mask_directives <file> <path>: prints <file> with each lint directive
+# comment cut out of its line, or fails when it cannot say for certain what
+# is a comment. Two versions of a test whose masked texts are byte for byte
+# the same differ only in lint directives.
+#   - What is a comment comes from the language's own lexer, never from a
+#     pattern over the text: Python through tokenize, Ruby through Ripper.
+#     Every other file type fails, as does a file the lexer or parser
+#     rejects, a missing interpreter, a Ruby file whose tokens do not add
+#     back up to its bytes (one with an __END__ section), a Python
+#     comment inside an f-string replacement field, a bare carriage return,
+#     and a file that reads its own source (__file__, getsource, __FILE__,
+#     SCRIPT_LINES__), to which a comment is data.
+#   - A directive is a comment that is nothing but a linter's name and rule
+#     names: "# noqa", "# noqa: E501, W291", "# pylint: disable=x",
+#     "# flake8: noqa", "# ruff: noqa: E501"; "# rubocop:disable A/B, C",
+#     "# rubocop:enable A/B", "# rubocop:todo A/B", "# standard:disable A/B".
+#     Free text after it, or anything an interpreter reads (an encoding
+#     cookie, a magic comment), makes it an ordinary comment.
+#   - The cut takes the comment and the spaces before it, never the line
+#     break: a directive alone on its line leaves an empty line. So no line
+#     moves, no two lines join, and a directive added on a new line of its
+#     own is not a masked-equal change.
+mask_directives() {
+    case "${2##*/}" in
+        *.py)
+            command -v python3 >/dev/null 2>&1 || return 1
+            python3 -I -S -c '
+import ast, io, re, sys, tokenize
+raw = open(sys.argv[1], "rb").read()
+if re.search(rb"\r(?!\n)|\x0c|__file__|getsource", raw):
+    sys.exit(3)
+try:
+    enc = tokenize.detect_encoding(io.BytesIO(raw).readline)[0]
+    text = raw.decode(enc)
+    toks = list(tokenize.generate_tokens(io.StringIO(text, newline="").readline))
+    ast.parse(raw)
+except Exception:
+    sys.exit(3)
+names = r"[A-Za-z0-9_-]+(\s*,\s*[A-Za-z0-9_-]+)*"
+directive = re.compile(r"#\s*(noqa(:\s*%s)?|(flake8|ruff):\s*noqa(:\s*%s)?|pylint:\s*(disable|enable)(-next)?=%s)\s*\Z" % (names, names, names))
+fstart = getattr(tokenize, "FSTRING_START", None)
+fend = getattr(tokenize, "FSTRING_END", None)
+lines = text.split("\n")
+depth = 0
+for tok in toks:
+    if fstart is not None and tok.type == fstart:
+        depth += 1
+    elif fend is not None and tok.type == fend:
+        depth -= 1
+    elif tok.type == tokenize.COMMENT:
+        if depth > 0:
+            sys.exit(3)
+        if directive.match(tok.string) and "coding" not in tok.string:
+            row, a, b = tok.start[0] - 1, tok.start[1], tok.end[1]
+            # The cut must be exactly the comment the lexer reported: a
+            # line break the lexer counts and this split does not (a bare
+            # carriage return) would put it on another line.
+            if tok.start[0] != tok.end[0] or row >= len(lines) or lines[row][a:b] != tok.string or lines[row][b:].strip("\r") != "":
+                sys.exit(3)
+            lines[row] = lines[row][:a].rstrip(" \t") + lines[row][b:]
+sys.stdout.buffer.write("\n".join(lines).encode(enc))
+' "$1" 2>/dev/null
+            ;;
+        *.rb|*.rake|*.gemspec)
+            command -v ruby >/dev/null 2>&1 || return 1
+            ruby --disable-gems --disable-rubyopt -e '
+require "ripper"
+src = File.binread(ARGV[0])
+text = src.dup.force_encoding("UTF-8")
+exit 3 unless text.valid_encoding?
+exit 3 if src =~ /\r(?!\n)|SCRIPT_LINES__|__FILE__/n
+toks = Ripper.lex(text)
+exit 3 unless toks.map { |t| t[2] }.join.b == src
+exit 3 if Ripper.sexp(text).nil?
+names = /[A-Za-z0-9_\/]+(\s*,\s*[A-Za-z0-9_\/]+)*/
+directive = /\A#\s*(rubocop:(disable|enable|todo)|standard:(disable|enable))\s+#{names}\s*\z/
+out = +""
+toks.each do |(_pos, type, tok, _state)|
+  if type == :on_comment && tok.chomp =~ directive
+    out.sub!(/[ \t]+\z/, "")
+    out << tok[/\r?\n\z/].to_s
+    next
+  end
+  out << tok
+end
+STDOUT.binmode
+STDOUT.write(out)
+' "$1" 2>/dev/null
+            ;;
+        *) return 1 ;;
+    esac
+}
+
 # mechanical_of <path>: sets MECHANICAL for a modified tracked test file,
 # comparing its content at START (raw blob, no filters) with the current
 # file. "whitespace": only leading/trailing whitespace, blank lines, and line
@@ -696,7 +790,10 @@ ws_lines() {
 # "reorder": the multiset of lines is the same, only qualifying imports (see
 # import_strip) changed position, every other line keeps its line number,
 # and no name is bound twice: an import re-sort. Anything else, including a
-# reorder of statements or assertions, is not mechanical. "comment-header":
+# reorder of statements or assertions, is not mechanical. "lint-directive":
+# the two versions are byte for byte the same once mask_directives has cut
+# their lint directive comments out in place; only Python and Ruby files can
+# be, and no line is added, removed, or moved. "comment-header":
 # only the leading comment block differs (see header_end). Identical content
 # (a mode-only change) is not mechanical. Formatter identity
 # (formatter(old) == new) is not attempted: it would mean running the
@@ -712,7 +809,8 @@ header_end() {
     LC_ALL=C awk '
         function directive(l) {
             if (NR == 1 && l ~ /^#!/) return 1
-            if (l ~ /^[ \t]*#[ \t]*-\*-.*-\*-/) return 1
+            if (l ~ /^[ \t]*#.*-\*-.*-\*-/) return 1
+            if (l ~ /^[ \t]*#.*coding[:=]/) return 1
             if (l ~ /^[ \t]*#[ \t]*(frozen_string_literal|encoding|coding|warn_indent|warn_past_scope|shareable_constant_value|typed|rbs_inline)[ \t]*[:=]/) return 1
             if (l ~ /^[ \t]*#.*coding[:=]/) return 1
             if (l ~ /^[ \t]*#!?\[/) return 1
@@ -759,11 +857,24 @@ mechanical_of() {
         fi
         rm -f "$a.ra" "$a.rb" "$a.ba" "$a.bb"
     fi
+    # lint-directive: only lint directive comments differ.
+    if [ -z "$MECHANICAL" ] &&
+       mask_directives "$a" "$path" > "$a.sa" && mask_directives "$path" "$path" > "$a.sb" &&
+       cmp -s "$a.sa" "$a.sb"; then
+        MECHANICAL=lint-directive
+    fi
+    rm -f "$a.sa" "$a.sb"
     # comment-header: the only difference is inside the leading comment block
     # (such as a schema annotation header); everything after it is identical
     # byte for byte.
+    # A header that ends on a behaviour-bearing comment (a shebang, a magic
+    # comment, an encoding cookie) must end on the same line in both: such a
+    # comment is read only on its first lines, so moving it changes it.
+    local ha hb
+    ha="$(header_end "$a")"; hb="$(header_end "$path")"
     if [ -z "$MECHANICAL" ] &&
-       cmp -s <(tail -n +"$(header_end "$a")" "$a") <(tail -n +"$(header_end "$path")" "$path"); then
+       cmp -s <(tail -n +"$ha" "$a") <(tail -n +"$hb" "$path") &&
+       { [ "$ha" = "$hb" ] || ! sed -n "${ha}p" "$a" | grep -qE '^[[:space:]]*(#|//)'; }; then
         MECHANICAL=comment-header
     fi
     return 0

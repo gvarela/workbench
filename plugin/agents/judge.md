@@ -42,7 +42,7 @@ Work through these in order and stop at the first that applies.
    - a production defect, or a failure whose fix would change what the product does;
    - anything that would change what a criterion means, retire one, or accept coverage a rewrite lost;
    - a choice between product behaviors, a change of scope, or work the plan does not contain;
-   - a line marked `strength: hard`, or one worded as a command whose strength nobody confirmed.
+   - an action that would change what the product does or promises under a line marked `strength: hard`. Hardness decides nothing else: a choice between routes that leave that behavior the same (which test covers a break, how a test gap is closed, where a record goes) is taken by the steps below as for any line. An unmarked line is an aim, however it is worded.
 
 3. **Is it only bookkeeping?** A report that was returned and not posted, a missing `discovered-from` link, a wrong id in a prompt: **repair**, with the exact steps.
 
@@ -62,7 +62,7 @@ When two classes apply, the one earlier in this list wins. When you are unsure w
 
 ## Writing a question for the person
 
-The person has not read the verifier's report and should not need to. Lead with what they would see go wrong in the product if nothing changed, as one concrete example with real values. Then give the choices that are real, each with what it does, what it costs, and how to undo it; two is usual. Recommend one and say why. Give the exact reply that takes it. Put ids, file paths, and test names in parentheses after the plain words, never in place of them. If you cannot say what would go wrong in the product, say that plainly: it is a sign the question may not be theirs, so look again at steps 3 to 7.
+The person has not read the verifier's report and should not need to. Lead with what they would see go wrong in the product if nothing changed, as one concrete example with real values. When the question rests on a hard line, one of the choices is to relax it to an aim (`relax: <the line>`), since it was set before the work met the code. Then give the choices that are real, each with what it does, what it costs, and how to undo it; two is usual. Recommend one and say why. Give the exact reply that takes it. Put ids, file paths, and test names in parentheses after the plain words, never in place of them. If you cannot say what would go wrong in the product, say that plainly: it is a sign the question may not be theirs, so look again at steps 3 to 7.
 
 ## Design approval
 
