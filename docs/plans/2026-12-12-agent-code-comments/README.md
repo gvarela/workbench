@@ -33,7 +33,7 @@ What this plan builds on that already exists, and where it is: a design or mocku
 
 - Comment analysis of agent sessions in two consuming repositories (about 1,470 unique added comment blocks; 49% in throwaway files, 35% in tests, 16% in app code; categories: rules the code cannot show, plan references, test-limit notes, file:line citations, headings): local-only, outside git, at `~/Development/Tools/workbench-private/agent-code-comments/handoff-2026-12-12-10-50.md` (prior session, 2026-12-12). It quotes private code, so it is never committed here.
 - Transcript search for workaround comments that later sessions carried forward (0 cases found; 2 genuine workaround notes; 1 explanatory comment a review found misstating behavior): local-only at `~/Development/Tools/workbench-private/agent-code-comments/evidence-workaround-comments.md`, with its scripts (this session, 2026-12-12). Never committed, for the same reason.
-- Published research on comments misleading coding models (gathered 2026-12-12, from search snippets only): Comment Traps, arXiv 2512.20334; stale instruction files, arXiv 2606.09090; coherence debt, huggingface.co/papers/2608.16630; CodeCrash, arXiv 2504.14119; comments and bug fixing, arXiv 2601.23059
+- Published research on comments misleading coding models (gathered 2026-12-12, from search snippets only): Comment Traps, arXiv 2512.20334; context rot in agent instruction files (position paper), arXiv 2606.09090; coherence debt (stale written standard followed over working code), arXiv 2608.16630; CodeCrash, arXiv 2504.14119; comments and bug fixing, arXiv 2601.23059
 - Comments wb already requires: plugin/agents/test-writer.md:34, plugin/skills/test-quality/SKILL.md:15, :61, :90, :94 (at 60c0acc)
 
 ## Documentation Structure
