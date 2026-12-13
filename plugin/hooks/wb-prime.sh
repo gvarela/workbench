@@ -5,8 +5,8 @@
 # few events whose plain-text stdout is model-visible; PreCompact's stdout is not, but
 # the hook must still exit 0 and print the recovery text harmlessly), silent on
 # an empty payload, exit 0 always.
-# Override: a `.claude/wb/PRIME.md` file in the cwd replaces the static
-# orientation block below (compaction recovery text is never overridden).
+# Override: `.claude/wb/PRIME.md`, found by scripts/wb-config (this worktree, else the
+# main checkout), replaces the orientation below (recovery text is never overridden).
 # `--export` prints the default orientation and exits, regardless of stdin.
 
 orientation() {
@@ -74,8 +74,19 @@ if echo "$payload" | grep -qE '"compact"|PreCompact'; then
   exit 0
 fi
 
-if [ -f .claude/wb/PRIME.md ]; then
-  cat .claude/wb/PRIME.md
+prime=""
+wb_config_lines=""
+while read -r name path; do
+  case "$name" in
+    PRIME) prime="$path" ;;
+    profile|testing) wb_config_lines="${wb_config_lines}wb config: $name $path
+" ;;
+  esac
+done <<EOF_WB
+$("$(dirname "$0")/../scripts/wb-config" list 2>/dev/null)
+EOF_WB
+if [ -n "$prime" ]; then
+  cat "$prime"
 else
   orientation
 fi
@@ -88,6 +99,7 @@ elif [ "$count" -eq 1 ]; then
 else
   echo "Candidate plans (newest first): $candidates"
 fi
+printf '%s' "$wb_config_lines"
 echo "If this output is truncated by your host, read the full persisted hook output."
 
 exit 0

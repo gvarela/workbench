@@ -11,7 +11,7 @@ Drafts `.claude/wb/testing.md` in this repository: the testing conventions a per
 
 This stage needs from you: whether you control this repository's tooling, an answer for each gap against the flow, and confirmation or edits to the drafted profile.
 
-State the repository and whether `.claude/wb/testing.md` already exists, then start.
+State the repository and whether `.claude/wb/testing.md` already exists: `"${CLAUDE_PLUGIN_ROOT}/scripts/wb-config" path testing` prints its path (this worktree's copy, else the main checkout's) or nothing. Then start.
 
 ## Step 1: Detect the stack
 
@@ -63,4 +63,4 @@ For each such entry that records a beads id, run `bd show <id>` and name the ent
 
 ⛔ CHECKPOINT: the user has confirmed the draft. Writing before then would present a guess as a decision the team made.
 
-Write `.claude/wb/testing.md` with the confirmed content, then file one beads issue for each adopted gap and write its id into that Planned entry in the file, because the id exists only once the issue is filed. If beads is not initialized here, present the Beads not initialized case from [beads-not-initialized.md](../../docs/reference/beads-not-initialized.md) and file the issues and add their ids once the user has initialized it; until then the Planned entries carry no id. Report the path, what changed, and the issue ids. The skill installs nothing.
+Write `.claude/wb/testing.md` with the confirmed content, at the path `"${CLAUDE_PLUGIN_ROOT}/scripts/wb-config" path --write testing` prints (the main checkout's, so every worktree reads the same file; if this session cannot write there, give the person the content and the path), then file one beads issue for each adopted gap and write its id into that Planned entry in the file, because the id exists only once the issue is filed. If beads is not initialized here, present the Beads not initialized case from [beads-not-initialized.md](../../docs/reference/beads-not-initialized.md) and file the issues and add their ids once the user has initialized it; until then the Planned entries carry no id. Report the path, what changed, and the issue ids. The skill installs nothing.

@@ -35,6 +35,7 @@ Testing guidance: plans state what "done" means as acceptance criteria, a separa
 - **Defect ledger**: `task-verifier`'s report lists every planted defect (test, target, both blobs, kind and location, outcome, control) in its own `defect ledger:` comment, posted before the `verification report:` comment and split into numbered parts when long, so later checks can see what was already checked on which code and a long ledger cannot push the report past the Bash tool's size limit.
 - **`red(AC-n)` commits** preserve each outer test's failing state before implementation starts.
 - **Red/green evidence in beads**: the outer-test step closes with the red commit and its assertion line, test-writer reports become comments on their task, and findings that outlive a checkpoint become linked issues. Resume, the verifiers, the reviewer, and `validate_phase` read them from there.
+- **Worktrees read the main checkout's `.claude/wb/` files.** `.claude/wb/profile.md`, `testing.md`, and `PRIME.md` are usually gitignored, so a linked worktree had no copy and wb treated the testing profile and Checks as missing. The new `scripts/wb-config` resolves each one to this worktree's copy, else the main checkout's, and gives the main checkout's path for writes, so every worktree shares one file. Skills and agents that read or write these files use it, and session start uses it for `PRIME.md` and prints `wb config: <name> <path>` for the profile and testing files.
 
 ### Changed
 

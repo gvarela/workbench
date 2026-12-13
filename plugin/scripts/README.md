@@ -158,6 +158,22 @@ Record names: `verification report`, `defect ledger`, `test integrity`, `phase v
 - Requires bash 3.2, awk, bd, and `shasum`, `sha256sum`, or `openssl`; starts with `#!/bin/bash -p` and drops inherited `GIT_*`, `BASH_ENV`, `ENV`, and `CDPATH`, like `test-integrity`
 - Tests: `tests/wb-records/run.sh` (a fake bd on PATH; the real beads database is never touched)
 
+### `wb-config`
+
+Finds a repository's wb configuration files, `.claude/wb/profile.md`, `.claude/wb/testing.md`, and `.claude/wb/PRIME.md`. They are usually gitignored, so a linked worktree (one Claude Code made, or `git worktree add`) has no copy of its own; wb then reads the main checkout's.
+
+```bash
+wb-config path <profile|testing|PRIME>           # the file to read: this worktree's, else the main checkout's; nothing and exit 1 when neither exists
+wb-config path --write <profile|testing|PRIME>   # where to write it: the main checkout's path, shared by every worktree
+wb-config list                                   # "<name> <path>" for each name that resolves (one call, for the session hook)
+```
+
+- The main checkout is the first entry of `git worktree list`; outside a git repository every form uses the current directory
+- A worktree's own copy wins over the main checkout's, so a branch can carry a different profile on purpose
+- Any other name is a usage error (exit 2), so the script never resolves a path outside `.claude/wb/`
+- Skills and agents call it as `"${CLAUDE_PLUGIN_ROOT}/scripts/wb-config"`; `hooks/wb-prime.sh` calls `list` at session start, uses the resolved `PRIME.md`, and prints `wb config: <name> <path>` for the profile and testing files
+- Tests: `tests/wb-config/run.sh`, `tests/wb-prime/run.sh`
+
 ## Configuration
 
 The project uses `.markdownlintrc` for markdownlint configuration. Current settings:

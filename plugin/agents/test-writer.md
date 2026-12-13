@@ -73,7 +73,7 @@ Plant defects only with `wb-plant-defect`, as "Planted defects" in [non-interact
 
 ## Before you report
 
-Run the repository's check commands (the Checks section of `.claude/wb/profile.md` when it has one, otherwise your prompt or the conventions) on every test file you wrote or changed, and fix what they report in your own lines. An outer test must be clean before its red commit: once it is committed, even a style fix is a change to an approved test and has to be proven. Where a file fails on lines you did not write, leave them and say so in the report's Conventions field (`lint: <file> fails on lines not mine`). When no check command is known, say `lint: no command known`.
+Run the repository's check commands (the Checks section of `.claude/wb/profile.md`, at the path `"${CLAUDE_PLUGIN_ROOT}/scripts/wb-config" path profile` prints, when it has one, otherwise your prompt or the conventions) on every test file you wrote or changed, and fix what they report in your own lines. An outer test must be clean before its red commit: once it is committed, even a style fix is a change to an approved test and has to be proven. Where a file fails on lines you did not write, leave them and say so in the report's Conventions field (`lint: <file> fails on lines not mine`). When no check command is known, say `lint: no command known`.
 
 ## Report
 

@@ -82,7 +82,7 @@ wb-plant-defect teardown --id <id>                        # always, even after a
 
 This route runs only when both hold:
 
-- the Mutation section of `.claude/wb/testing.md` (or, without that file, research's Testing Conventions) names the tool and its command;
+- the Mutation section of `.claude/wb/testing.md`, at the path `wb-config path testing` prints (or, without that file, research's Testing Conventions) names the tool and its command;
 - the command's executable is one of these, run as written here: mutmut (`mutmut run`, or `python -m mutmut run`); Stryker (`node_modules/.bin/stryker run`, or `npx stryker run` only when `node_modules/.bin/stryker` exists in the repository, so nothing is fetched); PIT, through the repository's existing Maven or Gradle plugin (`mvn pitest:mutationCoverage`, `gradle pitest`, or the repository's wrapper for either); cargo-mutants (`cargo mutants`); mutant (`bundle exec mutant run`); gremlins (`gremlins unleash`).
 
 Anything else is not run, with the reason above: an unrecognized tool, a wrapper script, a make target, or a shell command (a pipe, `&&`, `sh -c`, `bash`, `env`). Never install or fetch a tool, and never let one fetch itself.
