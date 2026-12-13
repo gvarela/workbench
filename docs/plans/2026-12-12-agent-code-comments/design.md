@@ -3,10 +3,10 @@ project: agent-code-comments
 ticket: null
 created: 2026-12-12
 created_timestamp: 2026-12-12T18:32:59Z
-status: ready
+status: implementing
 last_updated: 2026-12-13
 designer: gabevarela
-git_commit: 60c0acc45ce8e68683818603334cd3da2b9e6042
+git_commit: 26edc6ece501c00a763821fcdd3c73c6c0e83d5e
 git_branch: agent-code-comments
 repository: gvarela/workbench
 tags: [design, architecture, agent-code-comments]
@@ -313,3 +313,9 @@ None. The judge's open items were answered on 2026-12-13: D1 "a", D2 "c" with fo
 - Research: [research.md](research.md)
 - Exploration: [thoughts/2026-12-12-comment-rule-shape.md](thoughts/2026-12-12-comment-rule-shape.md); Decide prompts-gguw (direction), Decide prompts-1kjv (hard Non-goal)
 - Trial precedent: the testing-guidance plan's headless driver and fixtures, removed from tracking in commit 84435a8 (last tracked version at 358b197)
+
+## Implementation Notes
+
+Started: 2026-12-12
+
+- Implementation began on phase 1 (the trial harness, in the git-ignored validation/ folder); Phase 1 closed 2026-12-13 after its checkpoint.

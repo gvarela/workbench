@@ -3,14 +3,14 @@ project: agent-code-comments
 ticket: null
 created: 2026-12-12
 created_timestamp: 2026-12-12T18:32:59Z
-status: not-started
+status: in-progress
 last_updated: 2026-12-13
 assignee: gabevarela
 # progress fields below are maintained by /wb:update_status — do not hand-edit
-current_phase: 1
+current_phase: 2
 total_tasks: 11
-completed_tasks: 0
-git_commit: 60c0acc45ce8e68683818603334cd3da2b9e6042
+completed_tasks: 4
+git_commit: 26edc6ece501c00a763821fcdd3c73c6c0e83d5e
 git_branch: agent-code-comments
 repository: gvarela/workbench
 depends_on: [research.md, design.md]
@@ -640,6 +640,8 @@ bd blocked    # Show all blocked issues and what blocks them
 
 - design.md:97 cites `task-verifier.md:87` as re-running Step 1; that line says a re-verification "runs Step 2 in full". Step 1, where the comment check lives, runs on every verification by its own text, so the design's point (the check runs again after a fix) holds; only the citation is off.
 - `docs/how-testing-works.md:114,136` describe verifier follow-ups as planted-defect survivors only; comment breaches make that description incomplete, not wrong. The design does not call for a change there, so none is planned.
+- Status updated to in-progress on 2026-12-13: Phase 1 milestone prompts-824x closed after its checkpoint; Phase 2 is next.
+- Phase 1 (2026-12-13): 4 tasks closed (prompts-jscr, prompts-twmj, prompts-2u70, prompts-hdkl), plus two checkpoint test fixes filed and closed outside the plan's 11 (prompts-j5f7, prompts-aq25). Integrity findings: 0 (0 escalated). One verification FAIL (prompts-twmj: the driver printed no RESULT line for ac1, ac5, ac6) was fixed by one fix worker and passed re-verification. Defect checks never ran: .claude/wb/testing.md records no defect test command, so input counterexample cases in check-checks.sh stand in. The checkpoint test review settled one finding 3 of 3 (the ac3 trial could not fail on a verifier that names a comment that was already in the file; fixed with an ac3-only base commit). Worker insight: every harness file is git-ignored, so the integrity script sees nothing; verifiers checked scope by file times against report times. Open follow-ups to do before the Phase 3 paid runs: prompts-m35t, prompts-mcxg.
 
 ---
 
