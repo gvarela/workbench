@@ -34,8 +34,8 @@ design_layers:
 [Clear articulation of the problem we're solving and why it matters]
 
 ### Success Metrics
-- [Measurable outcome that checks the statement] (refines: "[Intent success statement]"; why: [the statement's why]; strength: [hard | aim, from the statement][; narrows: how it is stricter than the statement])
-- [Measurable outcome that checks the statement] (refines: "[Intent success statement]"; why: [the statement's why]; strength: [hard | aim, from the statement])
+- [Measurable outcome that checks the statement] (refines: "[Intent success statement]"; why: [the statement's why]; strength: [hard only when the person made the statement non-negotiable, otherwise aim; from the statement][; narrows: how it is stricter than the statement])
+- [Measurable outcome that checks the statement] (refines: "[Intent success statement]"; why: [the statement's why]; strength: [hard only when the person made the statement non-negotiable, otherwise aim; from the statement])
 - Deferred: "[Intent success statement]" — [reason], or "none"
 
 ## Experience

@@ -13,7 +13,7 @@ Supporting file: [templates.md](templates.md) — the four initial file template
 
 ## Initial Response
 
-This stage needs from you: the goal, what success looks like, and what is out of scope, which of those are hard limits rather than aims, and where any existing design or other material for the work is. Project name, base directory, and ticket are the mechanics.
+This stage needs from you: the goal, what success looks like, and what is out of scope, anything it must not do or must not miss if you already know (optional), and where any existing design or other material for the work is. Project name, base directory, and ticket are the mechanics.
 
 When invoked, check for arguments:
 
@@ -50,20 +50,21 @@ Each line also records why it exists, where its words came from, whether the use
 - **why**: the reason, in a few words
 - **source**: the user's words, quoted verbatim from whichever of their messages holds them, with its date; or `drafted from [the request, the ticket, ...]` for wording you wrote
 - **reviewed**: `yes` once a reply addresses the line, otherwise `no`
-- **strength**: `hard` or `aim`, as that clause defines them (when it is hard for safety, data integrity, or honesty of evidence, the why says which)
+- **strength**: `aim`, unless the person stated the line as a limit in their own words, which makes it `hard`. Do not sort the lines yourself and do not ask the person to: most plans do not know their limits yet, and `/wb:create_design` settles them once the criteria are concrete
 
-Take it from the request when the request carries it. If the prose that invoked this stage (or the arguments) states a goal, an outcome, or a boundary, draft all three parts from it and confirm in one exchange, with one question about strength:
+Take it from the request when the request carries it. If the prose that invoked this stage (or the arguments) states a goal, an outcome, or a boundary, draft all three parts from it and confirm in one exchange, with two optional questions:
 
 ```
 I read the intent as:
 - Goal: [one sentence] (why: [reason])
 - Success looks like: [two to four statements, each with its why]
 - Non-goals: [list, or "none stated"]
-Which of these are hard limits rather than aims? Correct anything that should change.
+Correct anything that should change.
+Is there anything this must not do, or must not miss? Skip this if nothing comes to mind; design comes back to it.
 Is anything already designed or decided for this (a design, mockups, a spec, a ticket), and where is it? "Nothing" is an answer.
 ```
 
-If the request carries none of it, ask for the three parts in one message before proceeding, with the same two questions. Whatever the person names as already designed or decided goes in the README's Existing Material list, with where it is; later stages read that list, so they do not have to guess where a design lives. A reply changes only the lines it addresses: those get `reviewed: yes`, the user's new words as their source, and the strength they gave. Every line the reply skips keeps its source, so the user's earlier words stay theirs, and keeps `reviewed: no` and strength `aim`, unless it protects safety, data integrity, or honesty of evidence. Ask the strength question once; do not ask again about the lines the reply skipped. Do not create the directory or any file while any part is empty; the Intent section is written from the reply, and the amendment list starts empty.
+If the request carries none of it, ask for the three parts in one message before proceeding, with the same two questions. Whatever the person names as already designed or decided goes in the README's Existing Material list, with where it is; later stages read that list, so they do not have to guess where a design lives. A reply changes only the lines it addresses: those get `reviewed: yes` and the user's new words as their source. A limit the person states, in the request or in answer to the optional question, is recorded in their words as its own line (a Non-goal for what the work must not do, a Success statement for what it must not miss) with `strength: hard`; when it restates a drafted line, that line takes their words and `strength: hard`. Every other line is `strength: aim`, and a line the reply skips keeps its source, so the user's earlier words stay theirs, and its `reviewed: no`. An unanswered optional question is never asked again. Do not create the directory or any file while any part is empty; the Intent section is written from the reply, and the amendment list starts empty.
 
 ## Process Steps
 
@@ -158,7 +159,7 @@ Present the created structure:
 - Goal: [goal sentence]
 - Success looks like: [statement 1]; [statement 2]; ...
 - Non-goals: [list]
-- Hard limits: [each line recorded as hard, or "none"]; not reviewed: [each line your reply did not address, or "none"]
+- Non-negotiable, in your words: [each line recorded as hard, or "none stated; design will propose any it finds"]; not reviewed: [each line your reply did not address, or "none"]
 
 🔄 Next Steps:
 

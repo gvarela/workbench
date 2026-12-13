@@ -111,7 +111,7 @@ docs/plans/2025-10-07-LINEAR-789-my-feature/
 
 **Key Features**:
 
-- Records the Intent (Goal, success statements, Non-goals), each line with why it exists, whose words it is, and whether it is a hard limit or an aim
+- Records the Intent (Goal, success statements, Non-goals), each line with why it exists, whose words it is, and its strength (non-negotiable only where you said so; `create_design` settles the rest)
 - Asks once whether anything is already designed or decided, and starts the README's Existing Material list that later stages read
 - Captures Git metadata (commit, branch, repo)
 - Creates timestamped directories
@@ -288,7 +288,7 @@ Creates architectural design decisions based on validated research. Focuses on W
 
 1. **Reads research** and spawns verification agents
 2. **Proposes the layers**: which of the three passes apply, from the Intent and the research; you confirm, and a skipped pass is recorded with its reason
-3. **Product pass**: the problem, success metrics, what a person sees and does, how the UI works, what it must do (each criterion's statement and examples), and scope
+3. **Product pass**: the problem, success metrics, what a person sees and does, how the UI works, what it must do (each criterion's statement and examples), scope, and which few lines are non-negotiable (it proposes, you decide)
 4. **Technical pass**: the approach (options with trade-offs, or the decision `explore_design` recorded), the architecture, what the examples leave out, what it relies on outside the repository, and how it runs in production
 5. **Program pass**: the contract of anything one task builds and another calls, where each criterion is observed and proven, and which existing patterns to follow
 6. **Review**: a judge lists what an approval would pass in silence, then you approve
