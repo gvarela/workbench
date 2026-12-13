@@ -154,7 +154,7 @@ The images are rendered from the mod's own band and pane code with a demo plan.
 
 ### Which plan, and choosing one
 
-The band follows the plan your latest `/wb:*` command named, including plans that live in a git worktree. Without one, it shows a plan only when the session's branch or worktree is named for it (or is the branch the plan records), choosing among those by recent beads activity and marking the plan `(guessed)`; a session doing unplanned work shows no plan. `/wb-status <plan-dir>` pins a plan by hand, and `/wb-status auto` goes back to guessing.
+The band follows the plan your latest `/wb:*` command named, including plans that live in a git worktree. Without one, it shows a plan only when the session's branch or worktree is named for it (or is the branch the plan records; the repository's main branch never counts), choosing among those by recent beads activity and marking the plan `(guessed)`; a session doing unplanned work shows no plan. `/wb-status <plan-dir>` pins a plan by hand, and `/wb-status auto` goes back to guessing.
 
 ### Reading log (off by default)
 

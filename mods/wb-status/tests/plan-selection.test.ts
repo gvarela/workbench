@@ -57,6 +57,8 @@ type World = {
   /** The branch checked out in each worktree, by root; `x` when not given. */
   branches?: Record<string, string>
   messages?: unknown[]
+  /** What origin's HEAD names, as `origin/<branch>`; unset when not given. */
+  originHead?: string
 }
 
 const BAND_PROPS = {
@@ -96,6 +98,10 @@ function stage(on: any, world: World) {
     if (argv[0] === 'git' && argv[1] === 'worktree') {
       if (world.worktrees === undefined) return { value: { exitCode: 128, stdout: '', stderr: 'not a git repository' } }
       return ok(world.worktrees.map(tree => `worktree ${tree}\nHEAD abc\nbranch refs/heads/${world.branches?.[tree] ?? 'x'}\n`).join('\n'))
+    }
+    if (argv[0] === 'git' && argv[1] === 'symbolic-ref') {
+      if (world.originHead === undefined) return { value: { exitCode: 1, stdout: '', stderr: '' } }
+      return ok(`${world.originHead}\n`)
     }
     if (argv[0] === 'git' && argv[1] === 'rev-parse') {
       const trees = [...(world.worktrees ?? [world.root])].sort((a, b) => b.length - a.length)
@@ -309,6 +315,26 @@ describe('a guess needs a tie to the session', () => {
     expect((await look($)).band).toMatch(/Plan: older-plan \(guessed\) · /)
   })
 
+  test('on the main branch no plan is shown, though a plan records it as its branch', async ($, on) => {
+    const world = twoPlansOn('main')
+    world.files[`${MAIN}/docs/plans/2026-01-01-older/tasks.md`] = tasksMd('older-plan', 'ol').replace('created: 2026-01-01\n', 'created: 2026-01-01\ngit_branch: main\n')
+    stage(on, world)
+    await read($)
+    const seen = await look($)
+    expect(seen.band.includes('Plan:')).toBe(false)
+    expect(seen.pane[0]).toBe('No wb plan is tied to this session: none is pinned, and main is the repository\'s main branch, which ties no plan (unfinished: 2026-03-01-newer, 2026-01-01-older). /wb-status <plan dir> pins one.')
+  })
+
+  test('the branch origin\'s HEAD names is the main branch, whatever it is called', async ($, on) => {
+    const world = { ...twoPlansOn('trunk'), originHead: 'origin/trunk' }
+    world.files[`${MAIN}/docs/plans/2026-01-01-older/tasks.md`] = tasksMd('older-plan', 'ol').replace('created: 2026-01-01\n', 'created: 2026-01-01\ngit_branch: trunk\n')
+    stage(on, world)
+    await read($)
+    const seen = await look($)
+    expect(seen.band.includes('Plan:')).toBe(false)
+    expect(seen.pane[0]).toBe('No wb plan is tied to this session: none is pinned, and trunk is the repository\'s main branch, which ties no plan (unfinished: 2026-03-01-newer, 2026-01-01-older). /wb-status <plan dir> pins one.')
+  })
+
   test('a pin still shows its plan on an unrelated branch', async ($, on) => {
     stage(on, twoPlansOn('chore/upgrade-runtime'))
     await $.prompt.submit({ text: '/wb:implement docs/plans/2026-01-01-older 1' })
@@ -434,6 +460,9 @@ describe('selection helpers', () => {
     expect(planTie(plan, { branch: 'main', worktree: 'reset-flow' })).toBe('worktree')
     expect(planTie(plan, { branch: 'chore/upgrade', worktree: null })).toBe(null)
     expect(planTie(plan, { branch: null, worktree: null })).toBe(null)
+    const onMain = { name: '2026-01-01-reset-flow', fm: { git_branch: 'main' } }
+    expect(planTie(onMain, { branch: 'main', worktree: null })).toBe(null)
+    expect(planTie(onMain, { branch: 'main', worktree: 'reset-flow' })).toBe('worktree')
   })
 
   test('a plan name inside a longer word does not tie', () => {

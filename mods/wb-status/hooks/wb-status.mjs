@@ -85,6 +85,7 @@ import {
   topGap,
   logSince,
   planTie,
+  untiedText,
   worktreeBranches,
   worktreeName,
 } from './model.mjs'
@@ -230,7 +231,7 @@ export function register(on, options) {
       const none = Text({
         dimColor: true,
         children: [untied !== null
-          ? `No wb plan is tied to this session: none is pinned, and ${untied.branch ? `the branch ${untied.branch}` : 'its checkout (no branch)'} names none of the unfinished plans (${untied.names.join(', ')}). /wb-status <plan dir> pins one.`
+          ? untiedText(untied)
           : 'No active wb plan: no unfinished docs/plans/<dir> with beads tasks, no plan file changed in the last 30 days, in any worktree, or beads is not available here. /wb-status <plan dir> pins one.'],
       })
       if (logRows.length === 0) return none
@@ -351,7 +352,9 @@ async function read($) {
   const worktrees = git.trees
   const mainRoot = worktrees[0] ?? root
   // Outside git there is no branch to go by, so any unfinished plan may be guessed.
-  const session = git.isGit ? { branch: git.branches[root] ?? null, worktree: worktreeName(root, mainRoot) } : null
+  const session = git.isGit
+    ? { branch: git.branches[root] ?? null, worktree: worktreeName(root, mainRoot), originHead: await readOriginHead($, root) }
+    : null
   await pinCreatedPlan($, root, worktrees)
   untied = null
   const plan = await choosePlan($, root, worktrees, session)
@@ -544,7 +547,7 @@ async function choosePlan($, root, worktrees, session = null) {
   const planning = found.planning.filter(isTied)
   if (beads.length === 0 && planning.length === 0) {
     const names = [...new Set([...found.beads, ...found.planning].map(one => one.name))].sort().reverse()
-    untied = { branch: session?.branch ?? null, names }
+    untied = { branch: session?.branch ?? null, originHead: session?.originHead ?? null, names }
     return null
   }
   let openIssues
@@ -697,6 +700,19 @@ async function readWorktrees($, root) {
     return { trees: trees.includes(root) ? trees : [...trees, root], branches: worktreeBranches(stdout), isGit: true }
   } catch {
     return { trees: [root], branches: {}, isGit: false }
+  }
+}
+
+/** What origin's HEAD names (`origin/main`), or null when the repository has no such ref. */
+async function readOriginHead($, root) {
+  try {
+    const { exitCode, stdout } = await $.process.run(
+      ['git', '--no-optional-locks', 'symbolic-ref', '--short', '-q', 'refs/remotes/origin/HEAD'],
+      { cwd: root, timeoutMs: 5000 },
+    )
+    return exitCode === 0 ? String(stdout).trim() || null : null
+  } catch {
+    return null
   }
 }
 
