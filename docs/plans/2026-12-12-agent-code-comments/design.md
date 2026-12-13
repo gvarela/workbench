@@ -3,7 +3,7 @@ project: agent-code-comments
 ticket: null
 created: 2026-12-12
 created_timestamp: 2026-12-12T18:32:59Z
-status: draft
+status: ready
 last_updated: 2026-12-13
 designer: gabevarela
 git_commit: 60c0acc45ce8e68683818603334cd3da2b9e6042
@@ -211,7 +211,7 @@ A short comment rule, stated once in a shared reference doc and linked from ever
   - When test-writer adds them to the test
   - Then each case is one `Not claimed:` line beside the assertion in the form test-quality defines, with the search that shows the shape is absent kept in the report
   - Observed at: the plugin text of test-quality, test-writer, and the implement failures playbook
-  - Proven by: read test-quality for the one-line form and confirm test-writer and `plugin/skills/implement/failures.md` refer to it; manual: the form is written only in rewrite mode, which the trial does not run, so the person checks the first real rewrite that uses it; tracked as a beads issue owned by the person, filed when the design is approved
+  - Proven by: read test-quality for the one-line form and confirm test-writer and `plugin/skills/implement/failures.md` refer to it; manual: the form is written only in rewrite mode, which the trial does not run, so the person checks the first real rewrite that uses it; tracked as prompts-3i6o, owned by the person
   - Refines: M3
   - Guards against: the Not claimed note diverging between test-quality, failures.md, and the test, or carrying the full evidence into code
   - Strength: aim
