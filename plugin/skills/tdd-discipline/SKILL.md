@@ -58,6 +58,10 @@ After green only:
 
 Keep tests green. Don't add behavior.
 
+## Comments
+
+A comment states a lasting fact the code cannot show, or what a test cannot prove; history, plan ids, `file:line` citations, and commented-out code never go in one. The rule, what is exempt, and where each of those goes instead: [code-comments.md](../../docs/reference/code-comments.md).
+
 ## Named exceptions
 
 This is the only list of work that skips test-first. Anything not named here needs a failing test.

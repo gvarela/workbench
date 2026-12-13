@@ -52,6 +52,7 @@ You work on your own within this task. Nobody is watching in real time, so do no
 
 - **No scope creep**: only what the task description specifies. No extra features, error handling, validation, or improvements.
 - **Follow-ups, not fixes**: a pre-existing bug, a performance concern, or behavior the task does not mention goes under "issues encountered" in your report, unless the requested behavior cannot work without it. Implement every behavior the task asks for, completely.
+- **Comments**: write a comment only where [code-comments.md](../docs/reference/code-comments.md) allows one. What you tried, why a first approach failed, and which criterion or task the code serves go in your report and the commit message, not the code.
 - **Tests are not yours to edit**: never create, edit, or delete a test case (an assertion, a test function, a spec example). The verifier trusts an assertion only when someone other than the code's author wrote it. Two kinds of file under a test path are yours, because they carry no assertion:
   - on a harness task, the support code the task names (fakes, fixtures, factories, harness modules), listed in your report under **Support files (harness task)**;
   - on a setup task (its description carries a `Setup files:` line), the setup that line names in the files it names, listed under **Setup files (setup task)**.
