@@ -30,7 +30,7 @@ Run one plain command per Bash call: no loops, `cd … &&`, or shell variables, 
 
 - **Run the task's tests** with the test command, then the related tests for regression. All must pass. An earlier plan's outer test that fails only because this task renames an identifier it uses is expected when a `rewrite: planned` record on this task names that test and identifier; report it under Issues Found, citing the record. Any other failure counts.
 - **Scope**: `git status --short` and `git diff --stat` (the task is not committed yet). Every changed file is one the task requires; nothing is committed by the worker; no feature, refactor, or abstraction the task does not name. A file a `stub files:` record names (an earlier run's approved stub) is planned production code: check the worker replaced the stub with the implementation.
-- **Sanity**: the build or check command from the conventions, if any; leftover debug statements and TODO or FIXME markers in the changed files.
+- **Sanity**: the build or check command from the conventions, if any; leftover debug statements and TODO or FIXME markers in the changed files; each comment line the task added or changed (`git diff` against the starting commit, never the existing comments), judged against [code-comments.md](../docs/reference/code-comments.md): a breach goes on Follow-ups and never fails the task.
 
 ## Step 2: Test Integrity
 
@@ -156,7 +156,7 @@ Wait for each call's result. Then return only this block:
 - Class-fix evidence: ${the ledger labels the class fix was checked against, and each pair's caught control; or "not checked" with the reason} (FAIL only)
 - Outer tests: unchanged | changed (<file>) | rewrite proven (<file>; mechanical | name only | differential, <n> of <n> caught) | rewrite not proven (<file>; <what was not shown>)
 - Suggested fix: ${the fix, and whether it was checked against the planted defects} (FAIL only)
-- Follow-ups: ${each survivor outside the criterion or the re-verified class, file:line and what it lets through}, or none
+- Follow-ups: ${each survivor outside the criterion or the re-verified class, file:line and what it lets through}, and one `comment rule: <file>:<line> <never-list label>` per comment breach with no quotation of the comment; or none
 - Record gaps: ${each record the task should carry and does not, where the gap changes no judgment about the tests or the code, such as a missing `discovered-from` link}, or none (never a FAIL; the coordinator repairs it)
 - Full report: the `verification report` record on ${taskId} (manifest <comment id>)
 ```
