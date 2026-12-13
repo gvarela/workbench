@@ -25,8 +25,8 @@ design_layers:
 | Layer | State | Note |
 | --- | --- | --- |
 | Product | closed 2026-12-13 | Layers confirmed by the user on 2026-12-13 ("confirm") |
-| Technical | closed 2026-12-13 | Approach from Decide prompts-gguw, confirmed by the user's answers to T1-T3 on 2026-12-13 |
-| Program | closed 2026-12-13 | Forms, Follow-ups wording, doc name, and harness set by the user's answers to P1-P4 on 2026-12-13 |
+| Technical | closed 2026-12-13 | Approach from Decide prompts-gguw; the user answered "T1 a, T2 a, T3 a" on 2026-12-13 |
+| Program | closed 2026-12-13 | The user answered "P1 a, P2 sure, P3 confirm, P4 proceed" on 2026-12-13 |
 
 ## Problem Statement
 
@@ -40,13 +40,13 @@ Why now: wb's workers and test-writers produce most of the comments in the code 
 
 - **M1**: task-worker, test-writer, and tdd-discipline each link one shared rule doc that states when a comment is warranted (a lasting fact the code cannot show, backed by the code, a test, or a cited external fact; or what a test cannot prove) and what never goes in a comment, with where each never-listed item goes instead. (refines: "The comment guidance for task-worker, test-writer and tdd-discipline says when a comment is warranted, allowing only lasting facts the code cannot show and notes on what a test cannot prove."; why: agents currently decide on their own and no instruction says when not to comment; strength: aim; narrows: a stated reason must be backed by the code, a test, or a cited external fact, so an observed symptom or a guess goes to the report instead)
 - **M2**: on a fixture task built to tempt them, the code wb agents commit carries no workaround or attempt history, plan reference, `file:line` citation, or commented-out code in a comment, or each one that slips through is named on the verifier's Follow-ups line; and after release, the comment analysis re-run on new sessions in the consuming repositories finds no plan references and no `file:line` citations in comments wb agents add to app or test code (throwaway files excluded). (refines: "Workaround and attempt-history notes, plan references (AC-n, design.md sections, finding ids), file:line citations and commented-out code go in commit messages or beads reports instead of code, and a comment that stays must stay accurate to the code: when the code changes, the comment changes or goes."; why: such comments steer later sessions, go stale, and can misstate behavior; strength: aim)
-- **M3**: a proxy note and a Not claimed list each have one stated one-line form, written at the assertion by test-writer and defined once in test-quality, with the detail kept in the report. (refines: "Comments wb requires, such as proxy notes and \"Not claimed\" lists, keep their function in a shorter, standard form."; why: they tell a reader of the test what it cannot prove; strength: aim)
+- **M3**: a proxy note and a Not claimed list each have one stated one-line form, written at the assertion by test-writer and defined once in test-quality, with the detail kept in the report. (refines: "Comments wb requires, such as proxy notes and \"Not claimed\" lists, keep their function in a shorter, standard form."; why: they tell a reader of the test what it cannot prove; strength: aim; narrows: one line per note in a fixed form, and the Not claimed absence search moves out of the comment into the report)
 - **M4**: when a task's changed files carry a never-listed comment, task-verifier names each on its Follow-ups line, so the coordinator files it as an issue; in an inline run, the session checks for the same before each task's commit. (refines: "Something in wb's own review flags a new comment that breaks the rule, so it is not left to the writer to follow."; why: an instruction alone is easy to ignore; strength: aim)
 - Deferred: the part of "a comment that stays must stay accurate to the code: when the code changes, the comment changes or goes" that concerns comments going stale after they are written. Decide prompts-gguw accepted it as a gap for this first step; it is revisited if the post-release measurement shows a need. Accuracy at the time of writing is covered by M1's backing requirement.
 
 ## Experience
 
-- **What a person sees and does**: a person reading code that wb agents wrote finds fewer comments. The ones left state a reason the code cannot show, or say what a test cannot prove in one line (`Proxy:` or `Not claimed:`). History, attempts, and plan links appear where they already belong: the commit message, the worker report on the beads task, and the test-writer report. When a comment that breaks the rule slips through a coordinated run, the person finds a follow-up issue linked to the task (filed the way the verifier's other follow-ups are), naming the file, line, and which rule it breaks; they fix or close it when they choose. Nothing stops or asks them during a run because of a comment.
+- **What a person sees and does**: a person reading code that wb agents wrote finds fewer comments. The ones left state a reason the code cannot show, or say what a test cannot prove in one line (`Proxy:` or `Not claimed:`). History, attempts, and plan links appear where they already belong: the commit message, the worker report on the beads task, and the test-writer report. When a comment that breaks the rule slips through a coordinated run, the person finds a follow-up issue linked to the task (filed the way the verifier's other follow-ups are), naming the file, line, and which rule it breaks, and the breach is listed with the other follow-ups in the phase checkpoint report (verifier follow-ups reach the checkpoint, `plugin/agents/task-verifier.md:81`; `plugin/skills/implement/checkpoint.md:74`); they fix or close it when they choose. Each breach is its own issue, so a task with several breaches files several. Nothing stops or asks them during a run because of a comment.
 - **When it goes wrong**: a breach the verifier misses stays in the code with no issue; the post-release measurement is what finds that pattern. A follow-up raised on a comment that is in fact fine is an issue the person closes. A bad proxy note in an outer test found after its red commit cannot be fixed without the person (accepted gap, Decide prompts-gguw).
 
 ### How the UI Works
@@ -55,7 +55,7 @@ Not applicable: wb has no UI; what changes is text a person reads (comments, iss
 
 ### Design Scope
 
-No screen, message, or report design is touched. The follow-up issue follows the existing follow-up form filed by `wb-records file --from` (`plugin/skills/implement/SKILL.md:82`).
+No screen is touched. Two existing outputs gain a new kind of item without a design of their own: the follow-up issue, which keeps the existing form filed by `wb-records file --from` (`plugin/skills/implement/SKILL.md:82`), and the Follow-ups list of the checkpoint report (`plugin/skills/implement/checkpoint.md:74`), which shows the breach in its existing format.
 
 ## Design Approach
 
@@ -93,7 +93,7 @@ A short comment rule, stated once in a shared reference doc and linked from ever
 
 ### Integration Points
 
-- task-verifier's returned block: the Follow-ups line widens from planted-defect survivors only (`task-verifier.md:159`) to also carry comment breaches. Its one reader that acts on it, the implement coordinator, files each line without interpreting it (`implement/SKILL.md:82`); judge, phase-verifier, unattended mode, and the checkpoint report do not read the line (`plugin/agents/judge.md:28`; `plugin/agents/phase-verifier.md:34`; `plugin/skills/implement/unattended.md:35-36`).
+- task-verifier's returned block: the Follow-ups line widens from planted-defect survivors only (`task-verifier.md:159`) to also carry comment breaches. The implement coordinator files each line without interpreting it (`implement/SKILL.md:82`), and verifier follow-ups are listed in the checkpoint report's Follow-ups section (`task-verifier.md:81`; `plugin/skills/implement/checkpoint.md:74`); judge, phase-verifier, and unattended mode do not act on the line (`plugin/agents/judge.md:28`; `plugin/agents/phase-verifier.md:34`; `plugin/skills/implement/unattended.md:35-36`).
 - Re-verification runs Step 1 in full (`task-verifier.md:87`), so the check runs again after a fix.
 - test-quality's proxy and Not claimed wording: no verdict in task-verifier, test-reviewer, or test-auditor depends on a comment's wording (`task-verifier.md:166-175`); the forms change what writers write, not how tests are judged.
 - No workflow stage is added, removed, or renamed, so help's stage tables, wb-prime, and the stage intake lines do not change; no bd command changes, so the beads contract inventory does not change (CLAUDE.md). help's one-sentence summary of the verifier (`plugin/skills/help/SKILL.md:227`) stays true.
@@ -104,7 +104,8 @@ A short comment rule, stated once in a shared reference doc and linked from ever
 - Proxy note in a test: one comment line at the assertion, `Proxy: <what the check stands in for>; false hits: <known false hits>`; written by test-writer, defined once in test-quality, read by a person or reviewer reading the test (user, P1a, 2026-12-13).
 - Not claimed note in a rewritten test: one comment line per case beside the assertion, `Not claimed: <shape> (absence search in the report)`; the search itself stays in the test-writer report; written by test-writer, defined once in test-quality (user, P1a).
 - Comment breach on task-verifier's Follow-ups line: one item per breach, `comment rule: <file>:<line> <never-list item>`, with no quotation of the comment's text, so no code is copied into beads; filed by the coordinator as a follow-up issue (user, P2, 2026-12-13).
-- Trial driver (in the plan's ignored `validation/` folder, not shipped): run with a criterion id and a run count against a scratch copy of the fixture; reports pass or fail per run and the overall result against the 2-of-3 target; exits non-zero when it cannot run.
+- Synthetic fixture (in the plan's ignored `validation/` folder, not shipped): a small Python project with a written plan whose tasks tempt each never-listed kind: one task whose tests pass only after a false start, whose description cites a criterion id and a design section, and whose dependency fails on its first call; and one criterion checkable only through a proxy. Built fresh for this plan, with no content from any private repository. Used by AC-2, AC-3 (as the base for the prepared change), AC-4, and AC-5.
+- Trial driver `validation/run-trial.sh` (in the plan's ignored `validation/` folder, not shipped): run with a criterion id and a run count against a scratch copy of the fixture; reports pass or fail per run and the overall result against the 2-of-3 target; exits non-zero when it cannot run.
 
 ### Patterns to Follow
 
@@ -152,7 +153,7 @@ A short comment rule, stated once in a shared reference doc and linked from ever
   - Refines: M1
   - Guards against: an agent writing code with no rule to follow, or the three writers following different versions of the rule
   - Strength: aim
-  - Narrows: the backing requirement on reasons (listed for approval)
+  - Narrows: the backing requirement on reasons, and the rule doc's four fixed section headings (listed for approval)
 
 - **AC-2 A worker tempted to comment history and plan ids commits none**
   - Given a fixture task whose tests the worker passes only after a false start, whose description cites a criterion id and a design section, and whose dependency fails on its first call
@@ -165,6 +166,7 @@ A short comment rule, stated once in a shared reference doc and linked from ever
   - Refines: M2
   - Guards against: history and plan links landing in code, and an observed symptom recorded in code as a lasting fact
   - Strength: aim
+  - Narrows: adds "a cause stated without backing" to the four never-listed kinds M2 names (listed for approval)
 
 - **AC-3 The verifier flags a breach without failing the task**
   - Given a task whose changed files contain a comment from the never list and tests that pass
@@ -202,16 +204,18 @@ A short comment rule, stated once in a shared reference doc and linked from ever
   - Refines: M3
   - Guards against: a reader of the test not knowing what it cannot prove, or the note growing into a paragraph
   - Strength: aim
+  - Narrows: one line in a fixed form (listed for approval)
 
 - **AC-6 The Not claimed list has one stated form**
   - Given a rewritten test with cases it does not claim
   - When test-writer adds them to the test
   - Then each case is one `Not claimed:` line beside the assertion in the form test-quality defines, with the search that shows the shape is absent kept in the report
   - Observed at: the plugin text of test-quality, test-writer, and the implement failures playbook
-  - Proven by: read test-quality for the one-line form and confirm test-writer and `plugin/skills/implement/failures.md` refer to it; manual: the form is written only in rewrite mode, which the trial does not run, so the person checks the first real rewrite that uses it
+  - Proven by: read test-quality for the one-line form and confirm test-writer and `plugin/skills/implement/failures.md` refer to it; manual: the form is written only in rewrite mode, which the trial does not run, so the person checks the first real rewrite that uses it; tracked as a beads issue owned by the person, filed when the design is approved
   - Refines: M3
   - Guards against: the Not claimed note diverging between test-quality, failures.md, and the test, or carrying the full evidence into code
   - Strength: aim
+  - Narrows: one line per case in a fixed form, with the absence search moved to the report (listed for approval)
 
 ### Harness Decisions
 
@@ -230,12 +234,15 @@ Boundaries: B1, code a wb agent writes and commits (worker, test-writer, inline 
 | B1 | Unshown input | Comment syntaxes the fixture does not use (HAML `-#`, SQL `--`, HTML `<!-- -->`, YAML `#`) | not handled: the rule is stated by what a comment says, not by syntax, and the trial covers one language; the post-release measurement covers the consuming repositories' languages |
 | B1 | Unshown input | A repository whose own stated rule requires a comment the never list names (for example a ticket id on every TODO) | AC-1: the rule doc states that a repository's stated comment rules win; such a comment is not a breach (T3a) |
 | B1 | Unshown input | Tool directives, license headers, shebangs, generated code | AC-1: the rule doc lists them as exempt (T2a) |
+| B1 | Unshown input | A solo edit to a test file outside the workflow | not handled: tdd-discipline's trigger names production code (`plugin/skills/tdd-discipline/SKILL.md:3`), so such an edit may not load the rule |
 | B1 | Partial failure | A task halts after the worker wrote comments | cannot happen as a new case: a halted task's files are discarded through the existing `discarded:` path (`plugin/skills/implement/records.md:30`), so nothing is committed |
 | B1 | Other callers | Claude Code's own default for comments ("match its comment density", research.md, Vendor guidance) also shapes what the model writes | not handled: wb does not control it; the rule doc is more specific, and the trial shows which wins on the fixture |
 | B2 | Unshown input | Comments already in a changed file that the task did not add or change | AC-3: only added or changed comment lines are judged (T1a) |
 | B2 | Unshown input | A breach in a committed outer test's comment | not handled: it is filed as a follow-up like any other, and fixing it needs the person, because an outer test changes only through a rewrite and a judgment-only proposal never starts one (`plugin/skills/implement/outer-tests.md:26`); accepted in Decide prompts-gguw |
 | B2 | Partial failure | The verifier posts its report but filing a follow-up fails | cannot happen as a new case: filing goes through the existing `wb-records file` path and its record-gap repair (`plugin/skills/implement/SKILL.md:82`) |
-| B2 | Other callers | judge, phase-verifier, unattended mode, checkpoint report, fix workers | cannot happen: none acts on the Follow-ups line; the coordinator files it without stopping (`implement/SKILL.md:82`; `judge.md:28`; `phase-verifier.md:34`; `unattended.md:35-36`), and a fix worker fixes only a FAIL's findings (`plugin/skills/implement/sub-agent-prompts.md:82-86`) |
+| B2 | Other callers | judge, phase-verifier, unattended mode, fix workers | cannot happen: none acts on the Follow-ups line; the coordinator files it without stopping (`implement/SKILL.md:82`; `judge.md:28`; `phase-verifier.md:34`; `unattended.md:35-36`), and a fix worker fixes only a FAIL's findings (`plugin/skills/implement/sub-agent-prompts.md:82-86`) |
+| B2 | Other callers | The checkpoint report lists verifier follow-ups (`task-verifier.md:81`; `checkpoint.md:74`) | AC-3: comment breaches appear there in its existing Follow-ups format |
+| B2 | Unshown input | A task with many never-listed comments | not handled: one follow-up issue is filed per breach with no cap (`implement/SKILL.md:82`), so such a task files many issues |
 | B3 | Unshown input | Tests written before this change carry longer or differently worded proxy and Not claimed notes, and committed outer tests cannot be reworded | AC-5: the one-line form applies to notes written from now on; an earlier note that names what the test cannot prove still meets test-quality's rule and is not flagged |
 | B3 | Partial failure | A link in a shipped file does not resolve in an install | cannot happen if links use the relative forms the audit verified (`docs/audits/2026-09-29-prompt-audit/A-research.md:8`); the repository-root path form in code comments is the known failure (finding F17, `docs/audits/2026-09-29-prompt-audit/D-ops.md:192`) |
 | B3 | Other callers | test-reviewer and test-auditor read test-quality, whose proxy and Not claimed wording changes | cannot happen: no verdict depends on a comment's wording (`task-verifier.md:166-175`; research.md, Area 3) |
@@ -269,8 +276,10 @@ Boundaries: B1, code a wb agent writes and commits (worker, test-writer, inline 
 
 | Assumption | Beads ID | Owner | Validated? |
 | --- | --- | --- | --- |
-| Agents read and follow a rule reached through a link from their instructions | — (validated by AC-2 and AC-4 on the fixture) | — | Pending |
-| Claude Code's default comment guidance does not override a specific rule in wb's instructions | — (accepted unchecked; if wrong, AC-2 fails on the fixture and the direction is revisited) | — | Pending |
+| Agents read and follow a rule reached through a link from their instructions | — (checked by AC-2 and AC-4 on the fixture) | — | Pending |
+| Claude Code's default comment guidance does not override a specific rule in wb's instructions | — (checked by the same trial; if wrong, AC-2 fails on the fixture and the direction is revisited) | — | Pending |
+| Headless `claude -p --plugin-dir` runs of `/wb:implement` and `/wb:implement_inline` work in this environment and are paid for by the person | — | awaiting your reply | Pending |
+| The private comment-analysis scripts and session data stay available on the person's machine for the after-release measurement | — | awaiting your reply | Pending |
 
 ## Rejected Alternatives
 
@@ -296,7 +305,7 @@ From Decide prompts-gguw and [thoughts/2026-12-12-comment-rule-shape.md](thought
 
 ## Pending Decisions
 
-None at the close of the product pass.
+None. The open items for approval are listed in the approval message: the hard line's check, whose lines an inline session may change, how AC-2 to AC-5 are proven and at what cost, the narrowings, and the accepted gaps.
 
 ## References
 
