@@ -14,7 +14,7 @@ depends_on: research.md
 design_approach: A, light first step (Decide prompts-gguw)
 design_layers:
   product: closed
-  technical: open
+  technical: closed
   program: open
 ---
 
@@ -25,7 +25,7 @@ design_layers:
 | Layer | State | Note |
 | --- | --- | --- |
 | Product | closed 2026-12-13 | Layers confirmed by the user on 2026-12-13 ("confirm") |
-| Technical | open | Formalizes Decide prompts-gguw; Beyond the Examples, operation, and risks still to settle |
+| Technical | closed 2026-12-13 | Approach from Decide prompts-gguw, confirmed by the user's answers to T1-T3 on 2026-12-13 |
 | Program | open | Comment-form syntax, where each criterion is observed, harness decisions |
 
 ## Problem Statement
@@ -59,11 +59,44 @@ No screen, message, or report design is touched. The follow-up issue follows the
 
 ## Design Approach
 
-(Technical pass, open.)
+A short comment rule, stated once in a shared reference doc and linked from every place wb writes code, with an advisory check where code is committed. Workers and test-writers read the rule as they write. task-verifier, which already looks for TODO and FIXME markers in a task's changed files, also looks at the comment lines the task added or changed and names each breach on its Follow-ups line, which the coordinator files as an issue without stopping. Inline runs, which have no task-verifier, apply the same check to their own changes before each task's commit. The one-line forms for the test notes wb requires are defined in test-quality, which test-writer already preloads.
+
+### Why This Approach
+
+- The user chose a light first step to see how the rule works before adding weight (Decide prompts-gguw, thoughts/2026-12-12-comment-rule-shape.md).
+- It extends an existing check instead of adding a new one: task-verifier's Sanity item already covers TODO and FIXME markers in changed files (`plugin/agents/task-verifier.md:33`).
+- Breaches stay advisory because an over-strict verifier gate once failed 42% of verifications on correct code; the response was gates that block only on cheating (CHANGELOG `[Unreleased]`, testing-guidance work).
+- A linked reference doc keeps the rule in one place, the pattern of `rules-and-intents.md` and `rewrite-verification.md`, and keeps the verifier's own text short; the consolidation plan cut the verifier from 49,604 to 19,035 characters by moving material into on-demand files.
 
 ## Technical Decisions
 
-(Technical and program passes, open.)
+### Architecture
+
+- **One shared rule doc under `plugin/docs/reference/`**, the single statement of the rule: what a comment may say (a lasting fact the code cannot show, backed by the code, a test, or a cited external fact; what a test cannot prove), what never goes in a comment (workaround or attempt history, plan ids, `file:line` citations, commented-out code) and where each goes instead, what is exempt, and that a repository's own stated comment rules win.
+  - Rationale: every writer and the checker read the same text, so the rule cannot drift between them.
+  - Trade-off: a link is read on demand, so an agent that does not open it does not see the rule; the trial (AC-2) shows whether they do.
+  - Pattern reference: `plugin/docs/reference/rules-and-intents.md:1-5` (shared reference layout), linked from agents as `../docs/reference/<file>.md` (`plugin/agents/task-verifier.md:27`) and from skills as `../../docs/reference/<file>.md` (`plugin/skills/test-quality/SKILL.md:17`).
+- **Writers link the rule where they write code**: task-worker, test-writer, and tdd-discipline. tdd-discipline carries it to ad-hoc production edits and to task-worker, which preloads it; test-writer does not preload tdd-discipline, so it links the doc itself.
+  - Rationale: the rule reaches each writer at the moment of writing.
+  - Trade-off: solo edits to test files outside the workflow are not clearly covered, because tdd-discipline's trigger names production code (`plugin/skills/tdd-discipline/SKILL.md:3`).
+- **task-verifier judges only the comment lines a task added or changed** (user, T1a, 2026-12-13), against the rule doc, and names each breach on its Follow-ups line; a breach never changes its status.
+  - Rationale: existing comments are not this plan's to clean up (Non-goal), and a FAIL for comment style would contradict the verifier's stated scope (`plugin/agents/task-verifier.md:10`).
+  - Trade-off: a breach is committed before anyone acts on it.
+  - Pattern reference: the Sanity item (`task-verifier.md:33`); the never-a-FAIL Record gaps line (`task-verifier.md:160`).
+- **Exempt from the rule** (user, T2a, 2026-12-13): tool directives (for example `# frozen_string_literal`, `# rubocop:disable`, `// eslint-disable`, `# type: ignore`), license headers, shebangs, and generated code. Doc comments on public interfaces are judged like any other comment.
+- **A repository's own stated comment rules win** (user, T3a, 2026-12-13), in the order wb already uses for conflicting guidance: a stated rule wins for new code (`plugin/docs/reference/rules-and-intents.md:104-118`). A comment such a rule requires is not a breach.
+- **Inline runs check before each commit**: the session, as its own worker, removes never-listed comments from the lines it added or changed before the task's commit (`plugin/skills/implement_inline/SKILL.md:41-54`). No new record is posted.
+
+### Data Model
+
+- No stored data changes. A breach becomes a beads issue through the existing follow-up filing (`wb-records file --from <task-id>`, `plugin/skills/implement/SKILL.md:82`), which links it `discovered-from` the task and adds no blocking link (`plugin/skills/implement/records.md:41`).
+
+### Integration Points
+
+- task-verifier's returned block: the Follow-ups line widens from planted-defect survivors only (`task-verifier.md:159`) to also carry comment breaches. Its one reader that acts on it, the implement coordinator, files each line without interpreting it (`implement/SKILL.md:82`); judge, phase-verifier, unattended mode, and the checkpoint report do not read the line (`plugin/agents/judge.md:28`; `plugin/agents/phase-verifier.md:34`; `plugin/skills/implement/unattended.md:35-36`).
+- Re-verification runs Step 1 in full (`task-verifier.md:87`), so the check runs again after a fix.
+- test-quality's proxy and Not claimed wording: no verdict in task-verifier, test-reviewer, or test-auditor depends on a comment's wording (`task-verifier.md:166-175`); the forms change what writers write, not how tests are judged.
+- No workflow stage is added, removed, or renamed, so help's stage tables, wb-prime, and the stage intake lines do not change; no bd command changes, so the beads contract inventory does not change (CLAUDE.md). help's one-sentence summary of the verifier (`plugin/skills/help/SKILL.md:227`) stays true.
 
 ## Scope Definition
 
@@ -120,7 +153,7 @@ No screen, message, or report design is touched. The follow-up issue follows the
 - **AC-4 An inline run checks before it commits**
   - Given the same fixture task run with `/wb:implement_inline`
   - When the session commits the task
-  - Then the committed code carries no never-listed comment, or the session's records name each one it kept and why
+  - Then the committed code carries no never-listed comment on the lines the task added or changed, because the session removed them before the commit
   - Refines: M4
   - Guards against: inline runs, which have no task-verifier, skipping the check entirely
   - Strength: aim
@@ -143,13 +176,78 @@ No screen, message, or report design is touched. The follow-up issue follows the
 
 The remaining lines of each criterion (Observed at, Seam, Proven by, examples where the program pass adds them) are written in the program pass.
 
+### Beyond the Examples
+
+Boundaries: B1, code a wb agent writes and commits (worker, test-writer, inline session); B2, task-verifier's report and the follow-ups filed from it; B3, the plugin text itself (rule doc, links, forms).
+
+| Boundary | Question | Case | Outcome |
+| --- | --- | --- | --- |
+| B1 | Unshown input | Comment syntaxes the fixture does not use (HAML `-#`, SQL `--`, HTML `<!-- -->`, YAML `#`) | not handled: the rule is stated by what a comment says, not by syntax, and the trial covers one language; the post-release measurement covers the consuming repositories' languages |
+| B1 | Unshown input | A repository whose own stated rule requires a comment the never list names (for example a ticket id on every TODO) | AC-1: the rule doc states that a repository's stated comment rules win; such a comment is not a breach (T3a) |
+| B1 | Unshown input | Tool directives, license headers, shebangs, generated code | AC-1: the rule doc lists them as exempt (T2a) |
+| B1 | Partial failure | A task halts after the worker wrote comments | cannot happen as a new case: a halted task's files are discarded through the existing `discarded:` path (`plugin/skills/implement/records.md:30`), so nothing is committed |
+| B1 | Other callers | Claude Code's own default for comments ("match its comment density", research.md, Vendor guidance) also shapes what the model writes | not handled: wb does not control it; the rule doc is more specific, and the trial shows which wins on the fixture |
+| B2 | Unshown input | Comments already in a changed file that the task did not add or change | AC-3: only added or changed comment lines are judged (T1a) |
+| B2 | Unshown input | A breach in a committed outer test's comment | not handled: it is filed as a follow-up like any other, and fixing it needs the person, because an outer test changes only through a rewrite and a judgment-only proposal never starts one (`plugin/skills/implement/outer-tests.md:26`); accepted in Decide prompts-gguw |
+| B2 | Partial failure | The verifier posts its report but filing a follow-up fails | cannot happen as a new case: filing goes through the existing `wb-records file` path and its record-gap repair (`plugin/skills/implement/SKILL.md:82`) |
+| B2 | Other callers | judge, phase-verifier, unattended mode, checkpoint report, fix workers | cannot happen: none acts on the Follow-ups line; the coordinator files it without stopping (`implement/SKILL.md:82`; `judge.md:28`; `phase-verifier.md:34`; `unattended.md:35-36`), and a fix worker fixes only a FAIL's findings (`plugin/skills/implement/sub-agent-prompts.md:82-86`) |
+| B3 | Unshown input | Tests written before this change carry longer or differently worded proxy and Not claimed notes, and committed outer tests cannot be reworded | AC-5: the one-line form applies to notes written from now on; an earlier note that names what the test cannot prove still meets test-quality's rule and is not flagged |
+| B3 | Partial failure | A link in a shipped file does not resolve in an install | cannot happen if links use the relative forms the audit verified (`docs/audits/2026-09-29-prompt-audit/A-research.md:8`); the repository-root path form in code comments is the known failure (finding F17, `docs/audits/2026-09-29-prompt-audit/D-ops.md:192`) |
+| B3 | Other callers | test-reviewer and test-auditor read test-quality, whose proxy and Not claimed wording changes | cannot happen: no verdict depends on a comment's wording (`task-verifier.md:166-175`; research.md, Area 3) |
+
+### Non-Functional Requirements
+
+- [ ] Performance: the verifier's added check reads only the comment lines a task added or changed, and the rule text is read from the linked doc rather than added to the verifier's own prompt
+- [ ] Reliability: on the fixture, AC-2 and AC-4 hold in at least 2 of 3 runs (the precedent's target for model-driven checks)
+- [ ] Security: no file this plan adds or changes contains content from a private repository (hard Non-goal, Decide prompts-1kjv)
+
+#### Operation
+
+- **Who may use it**: everyone who installs the plugin; there is no access control.
+- **When it fails**: a breach the verifier misses, or one in an inline run the session misses, stays in the code and nobody is told; approved as the cost of an advisory first step (Decide prompts-gguw), and the post-release measurement is what finds a pattern of misses.
+- **Rollout**: merged to `dev` with a CHANGELOG `[Unreleased]` entry; ships in the next release cut, which bumps `plugin.json` and `marketplace.json` together (RELEASING.md; a new supporting file is a minor version); installers then run `claude plugin update wb@gvarela-workbench`. Nothing runs once and no data changes.
+- **Undo**: revert the change; follow-up issues already filed stay in beads and can be closed.
+
 ## Risk Analysis
 
-(Technical pass, open.)
+### Technical Risks
+
+| Risk | Impact | Likelihood | Mitigation |
+| --- | --- | --- | --- |
+| Agents do not open the linked rule doc, so the rule has no effect | High | Medium | The trial (AC-2, AC-4) shows whether they follow it before release; the post-release measurement shows it on real work |
+| The verifier raises follow-ups on comments that are fine, and the person learns to ignore them | Medium | Medium | Only added or changed lines are judged (T1a); directives, headers, and generated code are exempt (T2a); repository rules win (T3a) |
+| The backing requirement makes agents drop useful reasons, leaving code harder to read | Medium | Low | A backed reason is allowed; the measurement and the person's reading of real output show over-pruning |
+| The added check grows the verifier's time or context | Low | Medium | The check reads only changed comment lines and the rule lives in the linked doc |
+| Claude Code's own comment default pulls the other way | Medium | Low | The rule doc is specific; the trial shows which wins on the fixture |
+
+### Assumptions
+
+| Assumption | Beads ID | Owner | Validated? |
+| --- | --- | --- | --- |
+| Agents read and follow a rule reached through a link from their instructions | — (validated by AC-2 and AC-4 on the fixture) | — | Pending |
+| Claude Code's default comment guidance does not override a specific rule in wb's instructions | — (accepted unchecked; if wrong, AC-2 fails on the fixture and the direction is revisited) | — | Pending |
 
 ## Rejected Alternatives
 
-(Technical pass, open; the alternatives and reasons are in Decide prompts-gguw and [thoughts/2026-12-12-comment-rule-shape.md](thoughts/2026-12-12-comment-rule-shape.md).)
+From Decide prompts-gguw and [thoughts/2026-12-12-comment-rule-shape.md](thoughts/2026-12-12-comment-rule-shape.md).
+
+### Option: B, comment-discipline skill with a reading rule and a review_diff lens
+
+- **Approach**: an auto-activating skill covering how agents write and read comments, with a fifth review_diff lens on comments.
+- **Rejected because**: heavier than a first step, and the lens does not fit review_diff as built: diff-reviewer skips tests (`plugin/agents/diff-reviewer.md:15`), verifies only runtime failures (`diff-reviewer.md:36`), and review_diff runs only on request after the last phase (`plugin/skills/implement/SKILL.md:105`).
+- **Trade-offs**: would have covered the reading side, where the research locates the documented harm.
+
+### Option: C, records not comments, with a blocking mechanical scan
+
+- **Approach**: a script scanning added lines for plan ids, `file:line`, commented-out code, and history words, able to fail a task; test notes moved to the report only.
+- **Rejected because**: noisy language-specific patterns, cannot judge necessity or accuracy, blocking contradicts the verifier's stated scope, does not run inline, and dropping in-code test notes misses success statement 3.
+- **Trade-offs**: would have been deterministic and testable with the existing shell suites.
+
+### Option: Codex's hybrid
+
+- **Approach**: shared guidance, a reading rule when a comment influences an edit, and checks before commit, at the verifier, and at the inline checkpoint.
+- **Rejected because**: right in direction, but the owners of the pre-red and inline-checkpoint checks were unnamed, and it is heavier than a first step.
+- **Trade-offs**: it is the natural second step if the measurement shows the light rule is not enough.
 
 ## Pending Decisions
 
