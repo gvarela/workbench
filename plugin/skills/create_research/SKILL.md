@@ -106,6 +106,8 @@ Based on the research question "[research-question]", I'll spawn specialized age
 
 #### Agent Spawning Examples
 
+Run `"${CLAUDE_PLUGIN_ROOT}/scripts/wb-config" path testing` first: the testing profile's path (this worktree's, else the main checkout's), or nothing. Fill it into the Pattern Finder's testing-profile line, or "none".
+
 **Read [sub-agent-prompts.md](sub-agent-prompts.md) NOW** and use its Agent 1 (Component Locator), Agent 2 (Implementation Analyzer), Agent 3 (Pattern Finder), and Additional Specialized Agents sections verbatim, filling in the placeholders for the current research question.
 
 #### Parallel Execution

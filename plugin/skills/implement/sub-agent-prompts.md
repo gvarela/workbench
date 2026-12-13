@@ -140,7 +140,7 @@ Prove Phase ${phase} of the plan.
 - Criteria: ${criterionIds}  (this phase's; on the final phase, every criterion the plan delivered; "none" for a plan without acceptance criteria)
 - Red commits: ${redCommits}
 - Test command: ${testCommand}
-- Profile: ${".claude/wb/testing.md" when it exists, otherwise "none"}
+- Profile: ${the path `wb-config path testing` printed, otherwise "none"}
 
 Read each criterion and the phase's manual checks yourself. Run the product; edit nothing; post your report on the milestone and return it.
 ```

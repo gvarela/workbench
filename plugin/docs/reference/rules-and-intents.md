@@ -117,7 +117,7 @@ One order of authority settles which to follow:
 - **Where it is settled**: research records the conflict as a fact, both sides, for the areas the plan touches. The design's program pass applies this order and asks what it leaves open. From then on the task carries the decision, so a worker or a test-writer finds it there.
 - **Reviewing**: new code that follows the decision is not a finding, whatever the surrounding code does. An agent that meets a conflict the design did not settle follows this order and says so in its report.
 
-`.claude/wb/profile.md` holds a repository's guidelines for these cases, one line each, written only when the person says yes:
+`.claude/wb/profile.md` holds a repository's guidelines for these cases, one line each, written only when the person says yes. It is usually gitignored, so read it at the path `wb-config path profile` prints (this worktree's copy, else the main checkout's) and write it at the path `wb-config path --write profile` prints:
 
 ```markdown
 - **[what it is about]**: [the guideline]. [follow | ask each time | follow, except [case]: [what to do]] (why: [reason]; decided by [who], [date])
