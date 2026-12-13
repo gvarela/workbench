@@ -67,6 +67,7 @@ rm "$WT/.claude/wb/testing.md"
 printf 'secret\n' > "$MAIN/x.md"
 is "$(exit_in "$MAIN" path ../../x)" "2" "path: a name that leaves .claude/wb/ is refused (exit 2)"
 is "$(exit_in "$MAIN" path notes)" "2" "path: a name other than profile, testing, PRIME is refused (exit 2)"
+is "$(exit_in "$MAIN" path "PRIME profile")" "2" "path: two names in one argument are refused (exit 2)"
 is "$(exit_in "$MAIN")" "2" "no arguments: usage error (exit 2)"
 printf 'main prime\n' > "$MAIN/.claude/wb/PRIME.md"
 is "$(run_in "$WT" path PRIME)" "$MAIN/.claude/wb/PRIME.md" "path PRIME resolves like the others"
@@ -78,6 +79,14 @@ is "$(exit_in "$WT" path --write profile)" "0" "path --write: exits 0 when the f
 is "$(run_in "$MAIN/sub/dir" path --write testing)" "$MAIN/.claude/wb/testing.md" \
     "path --write in the main checkout: the checkout's own path"
 is "$(exit_in "$MAIN" path --write ../x)" "2" "path --write: a bad name is still refused"
+
+# ---------------------------------------------------------------- list
+printf 'worktree prime\n' > "$WT/.claude/wb/PRIME.md"
+is "$(run_in "$WT" list)" "PRIME $WT/.claude/wb/PRIME.md
+testing $MAIN/.claude/wb/testing.md" \
+    "list: one '<name> <path>' line per file that resolves, each resolved like path, missing ones left out"
+rm "$WT/.claude/wb/PRIME.md"
+is "$(exit_in "$WT" list extra)" "2" "list: takes no arguments (exit 2)"
 
 # ---------------------------------------------------------------- outside git
 PLAIN="$TMP_ROOT/plain"

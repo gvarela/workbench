@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# wb-config: resolve a repository's wb configuration file.
+# wb-config: resolve a repository's wb configuration files.
 #
 #   wb-config path <name>           the file to read: this worktree's
 #                                   .claude/wb/<name>.md, else the main
@@ -7,40 +7,59 @@
 #                                   when neither exists
 #   wb-config path --write <name>   where to write it: the main checkout's
 #                                   path, shared by every worktree
+#   wb-config list                  "<name> <path>" for each name that
+#                                   resolves, in one call (the session hook)
 #
-# <name> is profile, testing, or PRIME. Outside a git repository both forms
-# use the current directory. The files are usually gitignored, so a linked
+# <name> is profile, testing, or PRIME. Outside a git repository every form
+# uses the current directory. The files are usually gitignored, so a linked
 # worktree has no copy of its own unless someone put one there.
 
-usage() { echo "usage: wb-config path [--write] <profile|testing|PRIME>" >&2; exit 2; }
+NAMES="PRIME profile testing"
 
-[ "$1" = "path" ] || usage
-shift
-write=0
-if [ "$1" = "--write" ]; then
-    write=1
-    shift
-fi
-case "$1" in
-    profile|testing|PRIME) ;;
-    *) usage ;;
-esac
+usage() { echo "usage: wb-config path [--write] <profile|testing|PRIME> | wb-config list" >&2; exit 2; }
 
-file=".claude/wb/$1.md"
 top="$(git rev-parse --show-toplevel 2>/dev/null)"
-main="$(git worktree list --porcelain 2>/dev/null | sed -n '1s/^worktree //p')"
+read -r first < <(git worktree list --porcelain 2>/dev/null)
+main="${first#worktree }"
 [ -n "$top" ] || top="$PWD"
 [ -n "$main" ] || main="$top"
 
-if [ "$write" = 1 ]; then
-    printf '%s\n' "$main/$file"
-    exit 0
-fi
+# resolve <name>: print the file to read, or return 1
+resolve() {
+    local dir
+    for dir in "$top" "$main"; do
+        if [ -f "$dir/.claude/wb/$1.md" ]; then
+            printf '%s\n' "$dir/.claude/wb/$1.md"
+            return 0
+        fi
+    done
+    return 1
+}
 
-for dir in "$top" "$main"; do
-    if [ -f "$dir/$file" ]; then
-        printf '%s\n' "$dir/$file"
+case "$1" in
+    list)
+        [ $# -eq 1 ] || usage
+        for name in $NAMES; do
+            p="$(resolve "$name")" && printf '%s %s\n' "$name" "$p"
+        done
         exit 0
-    fi
-done
-exit 1
+        ;;
+    path)
+        shift
+        write=0
+        if [ "$1" = "--write" ]; then
+            write=1
+            shift
+        fi
+        case "$1" in
+            PRIME|profile|testing) ;;
+            *) usage ;;
+        esac
+        if [ "$write" = 1 ]; then
+            printf '%s\n' "$main/.claude/wb/$1.md"
+            exit 0
+        fi
+        resolve "$1"
+        ;;
+    *) usage ;;
+esac
