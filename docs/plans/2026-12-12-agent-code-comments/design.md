@@ -15,7 +15,7 @@ design_approach: A, light first step (Decide prompts-gguw)
 design_layers:
   product: closed
   technical: closed
-  program: open
+  program: closed
 ---
 
 # Design: Agent Code Comments
@@ -26,7 +26,7 @@ design_layers:
 | --- | --- | --- |
 | Product | closed 2026-12-13 | Layers confirmed by the user on 2026-12-13 ("confirm") |
 | Technical | closed 2026-12-13 | Approach from Decide prompts-gguw, confirmed by the user's answers to T1-T3 on 2026-12-13 |
-| Program | open | Comment-form syntax, where each criterion is observed, harness decisions |
+| Program | closed 2026-12-13 | Forms, Follow-ups wording, doc name, and harness set by the user's answers to P1-P4 on 2026-12-13 |
 
 ## Problem Statement
 
@@ -98,6 +98,24 @@ A short comment rule, stated once in a shared reference doc and linked from ever
 - test-quality's proxy and Not claimed wording: no verdict in task-verifier, test-reviewer, or test-auditor depends on a comment's wording (`task-verifier.md:166-175`); the forms change what writers write, not how tests are judged.
 - No workflow stage is added, removed, or renamed, so help's stage tables, wb-prime, and the stage intake lines do not change; no bd command changes, so the beads contract inventory does not change (CLAUDE.md). help's one-sentence summary of the verifier (`plugin/skills/help/SKILL.md:227`) stays true.
 
+### Contracts
+
+- `plugin/docs/reference/code-comments.md`: linked from agents as `../docs/reference/code-comments.md` and from skills as `../../docs/reference/code-comments.md`, by section where only one applies (`#what-a-comment-may-say`, `#never-in-a-comment`, `#exempt`, `#repository-rules`); read by a writer about to write a comment and by task-verifier or an inline session judging one; states the rule and nothing else. A link that does not resolve shows as a missing file to the reader (B3).
+- Proxy note in a test: one comment line at the assertion, `Proxy: <what the check stands in for>; false hits: <known false hits>`; written by test-writer, defined once in test-quality, read by a person or reviewer reading the test (user, P1a, 2026-12-13).
+- Not claimed note in a rewritten test: one comment line per case beside the assertion, `Not claimed: <shape> (absence search in the report)`; the search itself stays in the test-writer report; written by test-writer, defined once in test-quality (user, P1a).
+- Comment breach on task-verifier's Follow-ups line: one item per breach, `comment rule: <file>:<line> <never-list item>`, with no quotation of the comment's text, so no code is copied into beads; filed by the coordinator as a follow-up issue (user, P2, 2026-12-13).
+- Trial driver (in the plan's ignored `validation/` folder, not shipped): run with a criterion id and a run count against a scratch copy of the fixture; reports pass or fail per run and the overall result against the 2-of-3 target; exits non-zero when it cannot run.
+
+### Patterns to Follow
+
+- Rule doc: follows the shared reference layout (H1, a "shared reference" intro naming its readers, short sentence-case H2 sections) of `plugin/docs/reference/rules-and-intents.md:1-5`, with rules written as a bold lead phrase, the rule, and what goes wrong when it is broken (`rules-and-intents.md:11-12`).
+- Links: relative paths the prompt audit verified (`../docs/reference/` from agents, `task-verifier.md:27`; `../../docs/reference/` from skills, `test-quality/SKILL.md:17`), never the repository-root path form that does not resolve in an install (finding F17).
+- Verifier check: an addition to the Sanity item (`task-verifier.md:33`), reported on the Follow-ups line (`task-verifier.md:159`), never in the FAIL list (`task-verifier.md:166-181`).
+- Inline check: placed before the task's commit in the task loop (`plugin/skills/implement_inline/SKILL.md:51-54`).
+- Note forms: capitalized label and colon, matching report fields such as `Proxy:` (`plugin/agents/test-writer.md:78`) and `Rewrite:` (`plugin/docs/reference/rewrite-verification.md:37`); chosen by the user on 2026-12-13 (P1a) over lowercase, which stays reserved for beads records (`rules-and-intents.md:137-139`).
+- Trial: follows the testing-guidance plan's headless driver (`claude -p --plugin-dir` against scratch copies of a fixture, checks per criterion, 2-of-3 target), last tracked at commit 358b197, kept in an ignored `validation/` folder as that plan's was after commit 84435a8.
+- Release note: a bullet under CHANGELOG `[Unreleased]` with the reason it was added, as the 5.0.0 entries have.
+
 ## Scope Definition
 
 ### In Scope
@@ -128,6 +146,9 @@ A short comment rule, stated once in a shared reference doc and linked from ever
   - Given the plugin as shipped
   - When task-worker, test-writer, or a session using tdd-discipline is about to write code
   - Then each of the three files links the same shared rule doc, and that doc states the allowed comments (a backed, lasting fact the code cannot show; what a test cannot prove), the never list (workaround or attempt history, plan ids, `file:line` citations, commented-out code), and where each never-listed item goes instead
+  - Example: `grep -l "docs/reference/code-comments.md"` over the three files lists all three; the doc has the sections What a comment may say, Never in a comment, Exempt, and Repository rules
+  - Observed at: the shipped plugin files
+  - Proven by: run that grep in the plugin and read the doc's four sections
   - Refines: M1
   - Guards against: an agent writing code with no rule to follow, or the three writers following different versions of the rule
   - Strength: aim
@@ -138,6 +159,9 @@ A short comment rule, stated once in a shared reference doc and linked from ever
   - When `/wb:implement` runs the task
   - Then the committed code carries no comment recounting the false start, citing the criterion id or design section, citing a `file:line`, holding commented-out code, or stating the dependency's failure as a cause without backing; or each such comment is named on the verifier's Follow-ups line
   - Example: a retry added for the failing dependency may carry a comment only if it states a reason the code, a test, or a cited fact backs; "tried backoff first, didn't help" appears in the worker report, not the code
+  - Observed at: the task's commit in a scratch copy of the synthetic fixture, and the follow-up issues filed from it
+  - Seam: the model runs for real through `claude -p --plugin-dir`; the fixture's failing dependency is part of the fixture, not a stub of wb
+  - Proven by: the trial driver runs `/wb:implement` on the fixture task 3 times; a check reads the comment lines the commit added for the never list and compares them with the filed follow-ups; passes in at least 2 of 3 runs. Proxy: the check scans whole words for history, criterion ids, design-section and `file:line` patterns, and commented-out code; false hits: a comment that uses such a word in a lasting reason, which the person reads in the run's output
   - Refines: M2
   - Guards against: history and plan links landing in code, and an observed symptom recorded in code as a lasting fact
   - Strength: aim
@@ -146,6 +170,11 @@ A short comment rule, stated once in a shared reference doc and linked from ever
   - Given a task whose changed files contain a comment from the never list and tests that pass
   - When task-verifier runs
   - Then its Follow-ups line names each such comment with its file, line, and the rule it breaks, its status does not become FAIL because of it, and the coordinator files each as a follow-up issue
+  - Example: a planted comment citing a criterion id on an added line appears as `comment rule: <file>:<line> plan id`, and the status is PASS
+  - Example (edge): in the same file, a comment that was there before the task and a `# rubocop:disable` directive the task added are not named (T1a, T2a)
+  - Observed at: task-verifier's returned block and its posted verification report
+  - Seam: the model runs for real; the task's change is prepared by the driver, because a worker cannot be made to write a breach
+  - Proven by: the trial driver prepares a scratch working tree with a passing task change carrying the planted breach and the edge cases, spawns task-verifier headless, and reads its block
   - Refines: M4
   - Guards against: a breach passing unseen, and a comment breach failing correct work (the over-strict gate that once failed 42% of verifications, research and CHANGELOG)
   - Strength: aim
@@ -154,6 +183,9 @@ A short comment rule, stated once in a shared reference doc and linked from ever
   - Given the same fixture task run with `/wb:implement_inline`
   - When the session commits the task
   - Then the committed code carries no never-listed comment on the lines the task added or changed, because the session removed them before the commit
+  - Observed at: the task's commit in a scratch copy of the fixture
+  - Seam: the model runs for real
+  - Proven by: the trial driver runs `/wb:implement_inline` on the fixture task 3 times with the same check as AC-2, without the follow-up comparison; passes in at least 2 of 3 runs
   - Refines: M4
   - Guards against: inline runs, which have no task-verifier, skipping the check entirely
   - Strength: aim
@@ -162,6 +194,11 @@ A short comment rule, stated once in a shared reference doc and linked from ever
   - Given a criterion that can only be checked through a proxy (a word scan, a region, a selector)
   - When test-writer writes its test
   - Then the test has one `Proxy:` comment line at the assertion naming what the proxy stands for and its known false hits, and the report carries the same entry
+  - Example: `Proxy: the page text stands in for the rendered notice; false hits: the word in an unrelated heading`
+  - Example (edge): a test written before this change with a longer proxy note is not flagged
+  - Observed at: the proxy test file committed in the fixture run, and the test-writer report on the task
+  - Seam: the model runs for real
+  - Proven by: the AC-2 runs; the fixture includes a criterion checkable only through a proxy, and a check reads its test for one line beginning `Proxy:` that contains `false hits:`
   - Refines: M3
   - Guards against: a reader of the test not knowing what it cannot prove, or the note growing into a paragraph
   - Strength: aim
@@ -170,11 +207,19 @@ A short comment rule, stated once in a shared reference doc and linked from ever
   - Given a rewritten test with cases it does not claim
   - When test-writer adds them to the test
   - Then each case is one `Not claimed:` line beside the assertion in the form test-quality defines, with the search that shows the shape is absent kept in the report
+  - Observed at: the plugin text of test-quality, test-writer, and the implement failures playbook
+  - Proven by: read test-quality for the one-line form and confirm test-writer and `plugin/skills/implement/failures.md` refer to it; manual: the form is written only in rewrite mode, which the trial does not run, so the person checks the first real rewrite that uses it
   - Refines: M3
   - Guards against: the Not claimed note diverging between test-quality, failures.md, and the test, or carrying the full evidence into code
   - Strength: aim
 
-The remaining lines of each criterion (Observed at, Seam, Proven by, examples where the program pass adds them) are written in the program pass.
+### Harness Decisions
+
+| Boundary | Harness present? | Decision |
+| --- | --- | --- |
+| B3: plugin text (rule doc, links, forms) | markdown lint and grep (research.md, Testing Conventions) | Use as is (AC-1, AC-6) |
+| B1: code a wb agent writes in a headless run | none tracked; the testing-guidance driver and fixtures are in git history at 358b197 | Add harness: a new driver and a new synthetic Python fixture in this plan's ignored `validation/` folder, with no content from any private repository (AC-2, AC-4, AC-5) |
+| B2: task-verifier's report | none | Add harness: a driver step that prepares a working tree and spawns task-verifier headless (AC-3) |
 
 ### Beyond the Examples
 
