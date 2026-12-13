@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# wb-config: resolve a repository's wb configuration file.
+#
+#   wb-config path <name>           the file to read: this worktree's
+#                                   .claude/wb/<name>.md, else the main
+#                                   checkout's; prints nothing and exits 1
+#                                   when neither exists
+#   wb-config path --write <name>   where to write it: the main checkout's
+#                                   path, shared by every worktree
+#
+# <name> is profile, testing, or PRIME. Outside a git repository both forms
+# use the current directory. The files are usually gitignored, so a linked
+# worktree has no copy of its own unless someone put one there.
+
+usage() { echo "usage: wb-config path [--write] <profile|testing|PRIME>" >&2; exit 2; }
+
+[ "$1" = "path" ] || usage
+shift
+write=0
+if [ "$1" = "--write" ]; then
+    write=1
+    shift
+fi
+case "$1" in
+    profile|testing|PRIME) ;;
+    *) usage ;;
+esac
+
+file=".claude/wb/$1.md"
+top="$(git rev-parse --show-toplevel 2>/dev/null)"
+main="$(git worktree list --porcelain 2>/dev/null | sed -n '1s/^worktree //p')"
+[ -n "$top" ] || top="$PWD"
+[ -n "$main" ] || main="$top"
+
+if [ "$write" = 1 ]; then
+    printf '%s\n' "$main/$file"
+    exit 0
+fi
+
+for dir in "$top" "$main"; do
+    if [ -f "$dir/$file" ]; then
+        printf '%s\n' "$dir/$file"
+        exit 0
+    fi
+done
+exit 1
