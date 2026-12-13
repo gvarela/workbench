@@ -22,10 +22,11 @@ Each line ends with its record: (why: [reason]; source: "[the user's words, verb
 - Cleaning up existing comments in repositories that use wb. (why: this plan changes wb's guidance, not past output; source: drafted from the 2026-12-12 conversation (comment analysis and research); reviewed: yes; strength: aim)
 - Changing wb's plan documents, red(AC-n) commits, or beads reports. (why: they are where the moved content goes; source: drafted from the 2026-12-12 conversation (comment analysis and research); reviewed: yes; strength: aim)
 - Rules for comments in throwaway files (mockups, probes, scripts). (why: never shipped; source: drafted from the 2026-12-12 conversation (comment analysis and research); reviewed: yes; strength: aim)
+- Committing content from private repositories (their code, comments, file paths, or session ids) in any file this plan adds or changes, including the rule doc's examples, fixtures, and trial output. (why: the evidence behind this plan quotes private code and this repository is public; source: "4 yes hard" (2026-12-13, reply to the design's non-negotiable proposal); reviewed: yes; strength: hard)
 
 **Amendments**:
 
-- (none yet; explore_design and create_design append a dated line here when the Goal or a Non-goal changes, and create_design when a Success statement does)
+- 2026-12-13: added the Non-goal on private repository content, marked hard on the user's reply "4 yes hard" (create_design, Decide: prompts-1kjv)
 
 ## Existing Material
 
