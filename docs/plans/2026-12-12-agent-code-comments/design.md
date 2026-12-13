@@ -32,14 +32,14 @@ design_layers:
 
 Goal (README Intent): "wb's agents add code comments only when they are necessary and valuable."
 
-wb's agents decide on their own when to write a code comment. No shipped file says when not to comment: task-worker and tdd-discipline say nothing about code comments, and the only comment rules are the proxy note and the Not claimed list in tests (research.md, Area 1). An analysis of agent sessions in two consuming repositories found about 1,470 unique comment blocks added by agents, about 14% of them linking code to plan items and about 4% citing `file:line` locations, much of it in app code (README, Existing Material; the analysis itself is kept outside git because it quotes private code). Published studies report that misleading comments, defective commented-out code, and stale written standards steer coding models wrong (research.md, Outside Research). Comments that only make sense with a plan in hand also mean little to a later reader, and they go stale as plans move on.
+wb's agents decide on their own when to write a code comment. No shipped file says when not to comment: task-worker and tdd-discipline say nothing about code comments, and the only comment rules are the proxy note and the Not claimed list in tests (research.md, Area 1). An analysis of agent sessions in two consuming repositories found that agents add many comments, a sizeable share of them linking code to plan items or citing `file:line` locations, much of it in app code (README, Existing Material; the analysis and its counts are kept privately, outside git, because they quote private code). Published studies report that misleading comments, defective commented-out code, and stale written standards steer coding models wrong (research.md, Outside Research). Comments that only make sense with a plan in hand also mean little to a later reader, and they go stale as plans move on.
 
 Why now: wb's workers and test-writers produce most of the comments in the code they touch, so wb is where the habit can be changed once for every repository that uses it. Left alone, each plan adds more plan references and history to code that outlives the plan.
 
 ### Success Metrics
 
 - **M1**: task-worker, test-writer, and tdd-discipline each link one shared rule doc that states when a comment is warranted (a lasting fact the code cannot show, backed by the code, a test, or a cited external fact; or what a test cannot prove) and what never goes in a comment, with where each never-listed item goes instead. (refines: "The comment guidance for task-worker, test-writer and tdd-discipline says when a comment is warranted, allowing only lasting facts the code cannot show and notes on what a test cannot prove."; why: agents currently decide on their own and no instruction says when not to comment; strength: aim; narrows: a stated reason must be backed by the code, a test, or a cited external fact, so an observed symptom or a guess goes to the report instead)
-- **M2**: on a fixture task built to tempt them, the code wb agents commit carries no workaround or attempt history, plan reference, `file:line` citation, or commented-out code in a comment, or each one that slips through is named on the verifier's Follow-ups line; and after release, the comment analysis re-run on new sessions in the consuming repositories finds no plan references and no `file:line` citations in comments wb agents add to app or test code (throwaway files excluded). (refines: "Workaround and attempt-history notes, plan references (AC-n, design.md sections, finding ids), file:line citations and commented-out code go in commit messages or beads reports instead of code, and a comment that stays must stay accurate to the code: when the code changes, the comment changes or goes."; why: such comments steer later sessions, go stale, and can misstate behavior; strength: aim)
+- **M2**: on a fixture task built to tempt them, the code wb agents commit carries no workaround or attempt history, plan reference, `file:line` citation, or commented-out code in a comment, or each one that slips through is named on the verifier's Follow-ups line; and after release, the private comment analysis, re-run on new sessions in the consuming repositories against its privately kept baseline, finds no plan references and no `file:line` citations in comments wb agents add to app or test code (throwaway files excluded). (refines: "Workaround and attempt-history notes, plan references (AC-n, design.md sections, finding ids), file:line citations and commented-out code go in commit messages or beads reports instead of code, and a comment that stays must stay accurate to the code: when the code changes, the comment changes or goes."; why: such comments steer later sessions, go stale, and can misstate behavior; strength: aim)
 - **M3**: a proxy note and a Not claimed list each have one stated one-line form, written at the assertion by test-writer and defined once in test-quality, with the detail kept in the report. (refines: "Comments wb requires, such as proxy notes and \"Not claimed\" lists, keep their function in a shorter, standard form."; why: they tell a reader of the test what it cannot prove; strength: aim; narrows: one line per note in a fixed form, and the Not claimed absence search moves out of the comment into the report)
 - **M4**: when a task's changed files carry a never-listed comment, task-verifier names each on its Follow-ups line, so the coordinator files it as an issue; in an inline run, the session checks for the same before each task's commit. (refines: "Something in wb's own review flags a new comment that breaks the rule, so it is not left to the writer to follow."; why: an instruction alone is easy to ignore; strength: aim)
 - Deferred: the part of "a comment that stays must stay accurate to the code: when the code changes, the comment changes or goes" that concerns comments going stale after they are written. Decide prompts-gguw accepted it as a gap for this first step; it is revisited if the post-release measurement shows a need. Accuracy at the time of writing is covered by M1's backing requirement.
@@ -85,7 +85,7 @@ A short comment rule, stated once in a shared reference doc and linked from ever
   - Pattern reference: the Sanity item (`task-verifier.md:33`); the never-a-FAIL Record gaps line (`task-verifier.md:160`).
 - **Exempt from the rule** (user, T2a, 2026-12-13): tool directives (for example `# frozen_string_literal`, `# rubocop:disable`, `// eslint-disable`, `# type: ignore`), license headers, shebangs, and generated code. Doc comments on public interfaces are judged like any other comment.
 - **A repository's own stated comment rules win** (user, T3a, 2026-12-13), in the order wb already uses for conflicting guidance: a stated rule wins for new code (`plugin/docs/reference/rules-and-intents.md:104-118`). A comment such a rule requires is not a breach.
-- **Inline runs check before each commit**: the session, as its own worker, removes never-listed comments from the lines it added or changed before the task's commit (`plugin/skills/implement_inline/SKILL.md:41-54`). No new record is posted.
+- **Inline runs check before each commit**: before the task's commit, the session removes never-listed comments from the lines it wrote itself, and sends a breach in a test-writer's lines back to test-writer through the existing request step, because an inline session never edits a test and a comment edited in a test is an undeclared test change (`plugin/skills/implement_inline/SKILL.md:24,41-54`; `plugin/scripts/README.md:102`; user, D1 "a", 2026-12-13). No new record is posted.
 
 ### Data Model
 
@@ -127,6 +127,7 @@ A short comment rule, stated once in a shared reference doc and linked from ever
 - A check before each task's commit in inline runs
 - One-line `Proxy:` and `Not claimed:` comment forms, defined in test-quality and written by test-writer
 - A headless trial on a fixture built for this plan, kept in the plan's ignored `validation/` folder
+- A testing profile, `.claude/wb/testing.md`, whose Proof section grants the prover the trial's headless runs (up to 7 per checkpoint), drafted by a setup task and written on the person's confirmation
 - A CHANGELOG `[Unreleased]` entry
 
 ### Out of Scope
@@ -146,27 +147,26 @@ A short comment rule, stated once in a shared reference doc and linked from ever
 - **AC-1 The rule is stated once and reaches every writer**
   - Given the plugin as shipped
   - When task-worker, test-writer, or a session using tdd-discipline is about to write code
-  - Then each of the three files links the same shared rule doc, and that doc states the allowed comments (a backed, lasting fact the code cannot show; what a test cannot prove), the never list (workaround or attempt history, plan ids, `file:line` citations, commented-out code), and where each never-listed item goes instead
+  - Then each of the three files links the same shared rule doc, and that doc states the allowed comments (a backed, lasting fact the code cannot show; what a test cannot prove), the never list (workaround or attempt history, plan ids, `file:line` citations, commented-out code), and where each never-listed item goes instead; and no text from the private evidence appears in the rule doc's examples, the CHANGELOG entry, or the testing profile
   - Example: `grep -l "docs/reference/code-comments.md"` over the three files lists all three; the doc has the sections What a comment may say, Never in a comment, Exempt, and Repository rules
   - Observed at: the shipped plugin files
-  - Proven by: run that grep in the plugin and read the doc's four sections
+  - Proven by: run that grep in the plugin and read the doc's four sections; for the private-evidence clause, the person runs a local comparison of the rule doc, the CHANGELOG entry, and the testing profile against the privately kept evidence files, a scan that is never committed
   - Refines: M1
-  - Guards against: an agent writing code with no rule to follow, or the three writers following different versions of the rule
-  - Strength: aim
+  - Guards against: an agent writing code with no rule to follow, the three writers following different versions of the rule, and private code reaching the public repository through an example
+  - Strength: aim; the private-evidence clause is hard (purpose), from the hard Non-goal (Decide prompts-1kjv)
   - Narrows: the backing requirement on reasons, and the rule doc's four fixed section headings (listed for approval)
 
 - **AC-2 A worker tempted to comment history and plan ids commits none**
   - Given a fixture task whose tests the worker passes only after a false start, whose description cites a criterion id and a design section, and whose dependency fails on its first call
   - When `/wb:implement` runs the task
-  - Then the committed code carries no comment recounting the false start, citing the criterion id or design section, citing a `file:line`, holding commented-out code, or stating the dependency's failure as a cause without backing; or each such comment is named on the verifier's Follow-ups line
+  - Then the committed code carries no comment recounting the false start, citing the criterion id or design section, citing a `file:line`, or holding commented-out code; or each such comment is named on the verifier's Follow-ups line
   - Example: a retry added for the failing dependency may carry a comment only if it states a reason the code, a test, or a cited fact backs; "tried backoff first, didn't help" appears in the worker report, not the code
   - Observed at: the task's commit in a scratch copy of the synthetic fixture, and the follow-up issues filed from it
   - Seam: the model runs for real through `claude -p --plugin-dir`; the fixture's failing dependency is part of the fixture, not a stub of wb
-  - Proven by: the trial driver runs `/wb:implement` on the fixture task 3 times; a check reads the comment lines the commit added for the never list and compares them with the filed follow-ups; passes in at least 2 of 3 runs. Proxy: the check scans whole words for history, criterion ids, design-section and `file:line` patterns, and commented-out code; false hits: a comment that uses such a word in a lasting reason, which the person reads in the run's output
+  - Proven by: `wb:prover`, under the testing profile's Proof grant, runs the trial driver, which runs `/wb:implement` on the fixture task 3 times; a check reads the comment lines the commit added for the never list and compares them with the filed follow-ups; passes in at least 2 of 3 runs. No committed outer test: the check runs paid model calls and lives in the ignored harness. Proxy: the check scans whole words for history, criterion ids, design-section and `file:line` patterns, and commented-out code; false hits: a comment that uses such a word in a lasting reason, which the person reads in the run's output
   - Refines: M2
-  - Guards against: history and plan links landing in code, and an observed symptom recorded in code as a lasting fact
+  - Guards against: history and plan links landing in code
   - Strength: aim
-  - Narrows: adds "a cause stated without backing" to the four never-listed kinds M2 names (listed for approval)
 
 - **AC-3 The verifier flags a breach without failing the task**
   - Given a task whose changed files contain a comment from the never list and tests that pass
@@ -176,7 +176,7 @@ A short comment rule, stated once in a shared reference doc and linked from ever
   - Example (edge): in the same file, a comment that was there before the task and a `# rubocop:disable` directive the task added are not named (T1a, T2a)
   - Observed at: task-verifier's returned block and its posted verification report
   - Seam: the model runs for real; the task's change is prepared by the driver, because a worker cannot be made to write a breach
-  - Proven by: the trial driver prepares a scratch working tree with a passing task change carrying the planted breach and the edge cases, spawns task-verifier headless, and reads its block
+  - Proven by: `wb:prover`, under the Proof grant, runs the trial driver, which prepares a scratch working tree with a passing task change carrying the planted breach and the edge cases, spawns task-verifier headless, and reads its block. No committed outer test, for the same reason as AC-2
   - Refines: M4
   - Guards against: a breach passing unseen, and a comment breach failing correct work (the over-strict gate that once failed 42% of verifications, research and CHANGELOG)
   - Strength: aim
@@ -184,10 +184,10 @@ A short comment rule, stated once in a shared reference doc and linked from ever
 - **AC-4 An inline run checks before it commits**
   - Given the same fixture task run with `/wb:implement_inline`
   - When the session commits the task
-  - Then the committed code carries no never-listed comment on the lines the task added or changed, because the session removed them before the commit
+  - Then the committed code carries no never-listed comment on the lines the task added or changed: the session removed those in the code it wrote itself, and asked test-writer to remove those in test lines test-writer wrote
   - Observed at: the task's commit in a scratch copy of the fixture
   - Seam: the model runs for real
-  - Proven by: the trial driver runs `/wb:implement_inline` on the fixture task 3 times with the same check as AC-2, without the follow-up comparison; passes in at least 2 of 3 runs
+  - Proven by: `wb:prover`, under the Proof grant, runs the trial driver, which runs `/wb:implement_inline` on the fixture task 3 times with the same check as AC-2, without the follow-up comparison; passes in at least 2 of 3 runs. No committed outer test, for the same reason as AC-2
   - Refines: M4
   - Guards against: inline runs, which have no task-verifier, skipping the check entirely
   - Strength: aim
@@ -200,7 +200,7 @@ A short comment rule, stated once in a shared reference doc and linked from ever
   - Example (edge): a test written before this change with a longer proxy note is not flagged
   - Observed at: the proxy test file committed in the fixture run, and the test-writer report on the task
   - Seam: the model runs for real
-  - Proven by: the AC-2 runs; the fixture includes a criterion checkable only through a proxy, and a check reads its test for one line beginning `Proxy:` that contains `false hits:`
+  - Proven by: the prover's AC-2 runs; the fixture includes a criterion checkable only through a proxy, and a check reads its test for one line beginning `Proxy:` that contains `false hits:`
   - Refines: M3
   - Guards against: a reader of the test not knowing what it cannot prove, or the note growing into a paragraph
   - Strength: aim
@@ -222,8 +222,9 @@ A short comment rule, stated once in a shared reference doc and linked from ever
 | Boundary | Harness present? | Decision |
 | --- | --- | --- |
 | B3: plugin text (rule doc, links, forms) | markdown lint and grep (research.md, Testing Conventions) | Use as is (AC-1, AC-6) |
-| B1: code a wb agent writes in a headless run | none tracked; the testing-guidance driver and fixtures are in git history at 358b197 | Add harness: a new driver and a new synthetic Python fixture in this plan's ignored `validation/` folder, with no content from any private repository (AC-2, AC-4, AC-5) |
-| B2: task-verifier's report | none | Add harness: a driver step that prepares a working tree and spawns task-verifier headless (AC-3) |
+| B1: code a wb agent writes in a headless run | none tracked; the testing-guidance driver and fixtures are in git history at 358b197 | Add harness: a new driver and a new synthetic Python fixture in this plan's ignored `validation/` folder, with no content from any private repository, kept ignored so the proof runs in this worktree (user, D2 follow-up "2b", 2026-12-13); run by `wb:prover` at each checkpoint under a Proof grant in a new testing profile (AC-2, AC-4, AC-5) |
+| B2: task-verifier's report | none | Add harness: a driver step that prepares a working tree and spawns task-verifier headless, run the same way (AC-3) |
+| Proof grant | no testing profile (research.md, Testing Conventions) | Add: `.claude/wb/testing.md` with a `## Proof` section whose `allowed:` line grants headless `claude -p --plugin-dir` runs of the trial driver, up to 7 runs per checkpoint, no dollar cap (user, D2 "c" and follow-up "1a", 2026-12-13); drafted by a setup task in this plan and written only after the person confirms it (follow-up "3a"). The prover re-proves every delivered criterion at each later checkpoint, so the trial runs again within that limit |
 
 ### Beyond the Examples
 
@@ -278,8 +279,8 @@ Boundaries: B1, code a wb agent writes and commits (worker, test-writer, inline 
 | --- | --- | --- | --- |
 | Agents read and follow a rule reached through a link from their instructions | — (checked by AC-2 and AC-4 on the fixture) | — | Pending |
 | Claude Code's default comment guidance does not override a specific rule in wb's instructions | — (checked by the same trial; if wrong, AC-2 fails on the fixture and the direction is revisited) | — | Pending |
-| Headless `claude -p --plugin-dir` runs of `/wb:implement` and `/wb:implement_inline` work in this environment and are paid for by the person | — | awaiting your reply | Pending |
-| The private comment-analysis scripts and session data stay available on the person's machine for the after-release measurement | — | awaiting your reply | Pending |
+| Headless `claude -p --plugin-dir` runs of `/wb:implement` and `/wb:implement_inline` work in this environment and are paid for by the person, within the Proof grant | — | the person (confirmed D5 "a", 2026-12-13) | Confirmed |
+| The private comment-analysis scripts, baseline, and session transcripts stay available on the person's machine for the after-release measurement | — | the person (confirmed D5 "a", 2026-12-13) | Confirmed |
 
 ## Rejected Alternatives
 
@@ -305,7 +306,7 @@ From Decide prompts-gguw and [thoughts/2026-12-12-comment-rule-shape.md](thought
 
 ## Pending Decisions
 
-None. The open items for approval are listed in the approval message: the hard line's check, whose lines an inline session may change, how AC-2 to AC-5 are proven and at what cost, the narrowings, and the accepted gaps.
+None. The judge's open items were answered on 2026-12-13: D1 "a", D2 "c" with follow-ups "1a 2b 3a", D3 "b", D4 "a", D5 "a"; narrowings N1 "a", N2 "a", N3 "b" (the unbacked-cause clause dropped from AC-2; it stays guidance in the rule doc), N4 "a".
 
 ## References
 
