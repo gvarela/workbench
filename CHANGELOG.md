@@ -4,7 +4,9 @@ All notable changes to the wb plugin. Versions are release cuts — installers r
 
 ## [Unreleased]
 
-Testing guidance: plans state what "done" means as acceptance criteria, a separate agent writes every test, and the verifier and phase checkpoints check that the tests can fail. This ships as 5.0.0. Plan: `docs/plans/2026-10-16-testing-guidance/`.
+## [5.0.0] — 2026-12-20
+
+Testing guidance: plans state what "done" means as acceptance criteria, a separate agent writes every test, and the verifier and phase checkpoints check that the tests can fail. Plan: `docs/plans/2026-10-16-testing-guidance/`. The release also carries design in three passes with non-negotiable lines decided by you, `.claude/wb/` files shared across worktrees, and a code comment rule for wb's agents (`docs/plans/2026-12-12-agent-code-comments/`). To stay on 4.0, see "Staying on an earlier major version" in the README.
 
 ### ⚠️ Breaking
 
@@ -106,6 +108,7 @@ The full guide is [docs/upgrading-to-5.md](docs/upgrading-to-5.md): what changes
 5. A plan run on an earlier alpha may carry `delegation:`, `re-baseline:`, and `auto-continue:` records and `Sanctioned rewrite:` task lines. They are read as history; a `Sanctioned rewrite:` line still marks a rewrite task. Replies such as `delegate: test upkeep` and `sanction: R1` no longer do anything.
 6. On a large repository, narrow the scope before running `/wb:test-audit`; the skill shows its estimate before it spends anything.
 7. Replace `/wb:validate_execution <dir>` with `/wb:validate_phase <dir> all` (or `<dir> <phase>` for one phase) in scripts, handoffs, and notes; the old name no longer resolves.
+8. Not ready to move? 4.0.0 stays installable from the `4.x` branch, which takes critical fixes only (README, "Staying on an earlier major version").
 
 ### Evidence
 

@@ -39,8 +39,9 @@ There is no downgrade mechanism. Rollback = revert commit(s) + new **patch** ver
 ## Maintenance branches
 
 - **`1.x`** holds the final pre-modernization release (v1.1.0: `commands/` layout, root-level `.claude-plugin/`, pre-embedded-Dolt beads). Created 2026-07-31 from the last pre-2.0 main tip, tagged `v1.1.0`.
-- Policy: **critical fixes only, no new features.** Fixes land directly on `1.x` (cherry-pick from main when applicable), bump the patch version in the branch's own manifests, tag `v1.1.x`.
-- `main` carries the current major forward and is the install channel (it moves only at release cuts; day-to-day work lands on `dev`); users on 1.x install by pointing at the branch (`--plugin-dir` on a `1.x` checkout, or a marketplace registration targeting that branch).
+- **`4.x`** holds the 4.0.0 release, the last before testing guidance (5.0.0). Created 2026-12-20 from the `v4.0.0` tag, which is also the last pre-5.0 main tip.
+- Policy: **critical fixes only, no new features.** Fixes land directly on the maintenance branch (cherry-pick from main when applicable), bump the patch version in the branch's own manifests, and tag it (`v1.1.x`, `v4.0.x`).
+- `main` carries the current major forward and is the install channel (it moves only at release cuts; day-to-day work lands on `dev`); users on an earlier major install by pointing at its branch (`--plugin-dir` on a checkout, or `claude plugin marketplace add gvarela/workbench#4.x`); the README's "Staying on an earlier major version" has the steps.
 
 ## Update mechanics (for reference)
 
