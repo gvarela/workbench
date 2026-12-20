@@ -35,6 +35,7 @@ Testing guidance: plans state what "done" means as acceptance criteria, a separa
 - **Defect ledger**: `task-verifier`'s report lists every planted defect (test, target, both blobs, kind and location, outcome, control) in its own `defect ledger:` comment, posted before the `verification report:` comment and split into numbered parts when long, so later checks can see what was already checked on which code and a long ledger cannot push the report past the Bash tool's size limit.
 - **`red(AC-n)` commits** preserve each outer test's failing state before implementation starts.
 - **Red/green evidence in beads**: the outer-test step closes with the red commit and its assertion line, test-writer reports become comments on their task, and findings that outlive a checkpoint become linked issues. Resume, the verifiers, the reviewer, and `validate_phase` read them from there.
+- **`plugin/docs/reference/code-comments.md`, the comment rule for wb's agents.** It states what a comment may say, what never goes in one and where it goes instead, what is exempt, and that a repository's own comment rules win; `task-worker`, `wb:test-writer`, and `tdd-discipline` link to it. Agents used to decide on their own when to comment, and comments that carry history or plan ids outlive the plans they cite.
 - **Worktrees read the main checkout's `.claude/wb/` files.** `.claude/wb/profile.md`, `testing.md`, and `PRIME.md` are usually gitignored, so a linked worktree had no copy and wb treated the testing profile and Checks as missing. The new `scripts/wb-config` resolves each one to this worktree's copy, else the main checkout's, and gives the main checkout's path for writes, so every worktree shares one file. Skills and agents that read or write these files use it, and session start uses it for `PRIME.md` and prints `wb config: <name> <path>` for the profile and testing files.
 
 ### Changed
@@ -90,6 +91,9 @@ Testing guidance: plans state what "done" means as acceptance criteria, a separa
 - **`validate_project`** is described as a repair tool for plan documents that look inconsistent, not a stage: `/wb:help`, the session orientation, and CLAUDE.md list it outside the stage chain.
 - **`tdd-discipline`**: red means a failure caused by the behavior not being built yet (an assertion failure, or the code you are about to write not existing; a syntax error or a missing helper is not red), and the skill holds the single list of named exceptions (harness tasks with a can-fail proof, configuration, documentation, refactors under existing tests, build scripts).
 - **`review-prep`** points to `/wb:test-audit` after the TDD check; `/wb:help` and the session orientation describe the new stages.
+- **`task-verifier` reports comment breaches as follow-ups.** It judges only the comment lines a task added or changed and lists each as `comment rule: <file>:<line> <never-list label>` under Follow-ups; a breach never fails the task, so the rule is advisory at the gate.
+- **`/wb:implement_inline` clears comment breaches before each commit.** Step 8 of the task loop removes never-listed comments from code the session wrote; for one in a test it asks `wb:test-writer` in request mode, because the session never edits a test.
+- **Proxy and Not claimed notes in tests are one line each.** `test-quality` defines `Proxy: <what the check stands in for>; false hits: <known false hits>` and `Not claimed: <shape> (absence search in the report)`, with the detail kept in the report instead of the test.
 
 ### Migration
 
