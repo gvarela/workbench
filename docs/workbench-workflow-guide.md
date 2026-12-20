@@ -95,7 +95,7 @@ docs/plans/2025-01-15-TICKET-123-feature-name/
 
 **Asks for**:
 
-- The Intent: a Goal, two to four "Success looks like" statements, and Non-goals. Each line records why it exists, whose words it is, whether you reviewed it, and whether it is a hard limit or an aim, so a later stage cannot quietly turn an aim into a rule.
+- The Intent: a Goal, two to four "Success looks like" statements, and Non-goals. Each line records why it exists, whose words it is, whether you reviewed it, and its strength. Nothing asks you to sort lines here: a limit you state is recorded as non-negotiable in your words, every other line is an aim, and design proposes which few lines the build should stop for, so a later stage cannot quietly turn an aim into a rule.
 - Anything already designed or decided for the work (a design, mockups, a spec, a ticket) and where it is. That starts the README's Existing Material list, which later stages read.
 
 **Captures**:
@@ -220,7 +220,7 @@ Creates architectural design decisions (WHAT and WHY).
 1. Reads research, the README's Intent and Existing Material list, any recorded `Decide:` decision, and `.claude/wb/profile.md` when the repository has one. It looks for designs the list lacks (a `mockups/` folder, files, a link) and adds them on your yes.
 2. Spawns verification agents
 3. Proposes which of three passes apply, citing your Intent and the research, and waits for you to confirm. A skipped pass is recorded with its reason.
-4. **Product pass**: the problem, success metrics, what a person sees and does, how the UI works, what it must do (each acceptance criterion's statement and examples), and scope
+4. **Product pass**: the problem, success metrics, what a person sees and does, how the UI works, what it must do (each acceptance criterion's statement and examples), scope, and which few lines are non-negotiable (it proposes, you decide)
 5. **Technical pass**: the approach (options with trade-offs, or the decision `explore_design` recorded), the architecture, what the examples leave out, what it relies on outside the repository, and how it runs in production
 6. **Program pass**: how anything one task builds and another calls is called, where each criterion is observed and proven, and which existing patterns to follow
 7. A judge agent lists what your approval would otherwise pass in silence; then you approve

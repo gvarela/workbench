@@ -113,7 +113,7 @@ feature/
 ### Competing Patterns and Stated Rules
 
 - When the code does the same thing two ways: each way with one or two examples (`file:line`), roughly how many places use it, and where (which area, older or newer code)
-- Any stated rule about it, quoted with its location: the repository's instructions, a linter's configuration, `.claude/wb/testing.md`, `.claude/wb/profile.md`. Say when the code follows the rule and when it does not. Report both; do not pick one
+- Any stated rule about it, quoted with its location: the repository's instructions, a linter's configuration, `.claude/wb/testing.md`, `.claude/wb/profile.md` (read these two at the paths your prompt gives; in a worktree they usually live in the main checkout). Say when the code follows the rule and when it does not. Report both; do not pick one
 
 ### Deprecated or Superseded Approaches Present
 

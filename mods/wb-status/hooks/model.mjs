@@ -942,21 +942,42 @@ function namesSlug(text, slug) {
 }
 
 /**
+ * Whether a branch is the repository's main one, which says nothing about a
+ * session's work: the branch origin's HEAD names (`origin/<branch>`, from
+ * `git symbolic-ref --short refs/remotes/origin/HEAD`), or `main` or `master`.
+ */
+export function isMainBranch(branch, originHead) {
+  if (branch === 'main' || branch === 'master') return true
+  const named = String(originHead ?? '').trim().replace(/^origin\//, '')
+  return named !== '' && branch === named
+}
+
+/**
  * What ties a plan to the session, so that an unpinned plan is this session's
  * work and not just some unfinished plan in the repository: `branch` when the
  * session's branch is the one the plan records or names the plan, `worktree`
- * when the session's worktree is named for it, else null.
+ * when the session's worktree is named for it, else null. The repository's
+ * main branch ties no plan: every session starts there, whatever its work.
  */
 export function planTie(candidate, session) {
   const branch = String(session?.branch ?? '')
   const slug = planSlug(candidate?.name)
-  if (branch !== '') {
+  if (branch !== '' && !isMainBranch(branch, session?.originHead)) {
     const recorded = String(candidate?.fm?.git_branch ?? '').trim()
     if (recorded !== '' && recorded === branch) return 'branch'
     if (namesSlug(branch, slug)) return 'branch'
   }
   if (session?.worktree && namesSlug(session.worktree, slug)) return 'worktree'
   return null
+}
+
+/** The pane's line when unfinished plans exist but none is tied to the session: `{ branch, originHead, names }`. */
+export function untiedText(untied) {
+  const names = untied.names.join(', ')
+  const why = isMainBranch(untied.branch, untied.originHead)
+    ? `${untied.branch} is the repository's main branch, which ties no plan (unfinished: ${names})`
+    : `${untied.branch ? `the branch ${untied.branch}` : 'its checkout (no branch)'} names none of the unfinished plans (${names})`
+  return `No wb plan is tied to this session: none is pinned, and ${why}. /wb-status <plan dir> pins one.`
 }
 
 /** The worktree's name when a root is a linked worktree, else null. */

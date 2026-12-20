@@ -5,8 +5,8 @@
 # few events whose plain-text stdout is model-visible; PreCompact's stdout is not, but
 # the hook must still exit 0 and print the recovery text harmlessly), silent on
 # an empty payload, exit 0 always.
-# Override: a `.claude/wb/PRIME.md` file in the cwd replaces the static
-# orientation block below (compaction recovery text is never overridden).
+# Override: `.claude/wb/PRIME.md`, found by scripts/wb-config (this worktree, else the
+# main checkout), replaces the orientation below (recovery text is never overridden).
 # `--export` prints the default orientation and exits, regardless of stdin.
 
 orientation() {
@@ -31,7 +31,7 @@ ORIENTATION
   cat <<'ORIENTATION'
 What each stage needs from you (long form: /wb:help):
   create_research: the question, or confirm the one derived from the Goal
-  create_design: confirm which design layers apply (product, technical, program), answer what each pass asks, and approve the design scope (screens built to a design, what is left out, gaps with no design); approve the approach, the refined metrics, the acceptance criteria with how each will be proven and harness decisions, each listed choice that tightens your intent, and each case it leaves unhandled; answer each open question for the plan, defer it to a named owner, or rule it not this plan's
+  create_design: confirm which design layers apply (product, technical, program), answer what each pass asks, say which few lines are non-negotiable, and approve the design scope (screens built to a design, what is left out, gaps with no design); approve the approach, the refined metrics, the acceptance criteria with how each will be proven and harness decisions, each listed choice that tightens your intent, and each case it leaves unhandled; answer each open question for the plan, defer it to a named owner, or rule it not this plan's
   create_tasks: confirm the phases and checkpoints; decide each design item no task delivers (add a task, defer it, or drop it), and each earlier outer test the design renames
   implementation: a go-ahead at each phase checkpoint after the checks the prover could not do, answering each disproven criterion and each unexplained deviation by name; a decision when a halt reaches you, which a judge agent sends only for a product question, an integrity finding, or a plan defect; or "run unattended" in your own message, until your next one
   validate_phase: the phase to check, or all; the checks the prover could not do; an answer for each disproven criterion and each unexplained deviation
@@ -74,8 +74,19 @@ if echo "$payload" | grep -qE '"compact"|PreCompact'; then
   exit 0
 fi
 
-if [ -f .claude/wb/PRIME.md ]; then
-  cat .claude/wb/PRIME.md
+prime=""
+wb_config_lines=""
+while read -r name path; do
+  case "$name" in
+    PRIME) prime="$path" ;;
+    profile|testing) wb_config_lines="${wb_config_lines}wb config: $name $path
+" ;;
+  esac
+done <<EOF_WB
+$("$(dirname "$0")/../scripts/wb-config" list 2>/dev/null)
+EOF_WB
+if [ -n "$prime" ]; then
+  cat "$prime"
 else
   orientation
 fi
@@ -88,6 +99,7 @@ elif [ "$count" -eq 1 ]; then
 else
   echo "Candidate plans (newest first): $candidates"
 fi
+printf '%s' "$wb_config_lines"
 echo "If this output is truncated by your host, read the full persisted hook output."
 
 exit 0

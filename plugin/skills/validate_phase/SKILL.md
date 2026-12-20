@@ -51,7 +51,7 @@ When invoked:
    If `bd show [epic-id]` fails, present the Wrong database case from [docs/reference/beads-not-initialized.md](../../docs/reference/beads-not-initialized.md) and stop. If the frontmatter has no `beads_epic`, note "plan predates beads tracking, sanity check skipped": the phase verifiers read task records from beads, so report the phase verifiers as not run, with that reason, and spawn none.
 
 2. **design.md**: the Success Metrics, which Intent statement each refines (`(refines: ...)`), the Deferred list, the Acceptance Criteria, the manual checks, and the Assumptions and Pending Decisions tables (`all` reads them for deferred questions).
-3. **research.md**: the Testing Conventions section (test paths and commands), or `.claude/wb/testing.md` when research has none, as the test-quality skill names the source.
+3. **research.md**: the Testing Conventions section (test paths and commands), or `.claude/wb/testing.md` (at the path `"${CLAUDE_PLUGIN_ROOT}/scripts/wb-config" path testing` prints) when research has none, as the test-quality skill names the source.
 4. **README.md**: the `## Intent` section's "Success looks like" statements. With none, the Intent lines carry "no Intent section (plan predates 3.0.0)".
 
 ### Step 2: Recover the Commits and Run Automated Verification
