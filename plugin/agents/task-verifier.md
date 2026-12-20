@@ -30,7 +30,7 @@ Run one plain command per Bash call: no loops, `cd … &&`, or shell variables, 
 
 - **Run the task's tests** with the test command, then the related tests for regression. All must pass. An earlier plan's outer test that fails only because this task renames an identifier it uses is expected when a `rewrite: planned` record on this task names that test and identifier; report it under Issues Found, citing the record. Any other failure counts.
 - **Scope**: `git status --short` and `git diff --stat` (the task is not committed yet). Every changed file is one the task requires; nothing is committed by the worker; no feature, refactor, or abstraction the task does not name. A file a `stub files:` record names (an earlier run's approved stub) is planned production code: check the worker replaced the stub with the implementation.
-- **Sanity**: the build or check command from the conventions, if any; leftover debug statements and TODO or FIXME markers in the changed files; each comment line the task added or changed (`git diff` against the starting commit, never the existing comments), judged against [code-comments.md](../docs/reference/code-comments.md): a breach goes on Follow-ups and never fails the task.
+- **Sanity**: the build or check command from the conventions, if any; leftover debug statements and TODO or FIXME markers in the changed files; each comment line the task added or changed (`git diff` against the starting commit, red(AC-n) commits' lines included, never the existing comments), judged against [code-comments.md](../docs/reference/code-comments.md): a breach goes on Follow-ups and never fails the task.
 
 ## Step 2: Test Integrity
 
