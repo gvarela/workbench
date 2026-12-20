@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# wb-config: resolve a repository's wb configuration files.
+#
+#   wb-config path <name>           the file to read: this worktree's
+#                                   .claude/wb/<name>.md, else the main
+#                                   checkout's; prints nothing and exits 1
+#                                   when neither exists
+#   wb-config path --write <name>   where to write it: the main checkout's
+#                                   path, shared by every worktree
+#   wb-config list                  "<name> <path>" for each name that
+#                                   resolves, in one call (the session hook)
+#
+# <name> is profile, testing, or PRIME. Outside a git repository every form
+# uses the current directory. The files are usually gitignored, so a linked
+# worktree has no copy of its own unless someone put one there.
+
+NAMES="PRIME profile testing"
+
+usage() { echo "usage: wb-config path [--write] <profile|testing|PRIME> | wb-config list" >&2; exit 2; }
+
+top="$(git rev-parse --show-toplevel 2>/dev/null)"
+read -r first < <(git worktree list --porcelain 2>/dev/null)
+main="${first#worktree }"
+[ -n "$top" ] || top="$PWD"
+[ -n "$main" ] || main="$top"
+
+# resolve <name>: print the file to read, or return 1
+resolve() {
+    local dir
+    for dir in "$top" "$main"; do
+        if [ -f "$dir/.claude/wb/$1.md" ]; then
+            printf '%s\n' "$dir/.claude/wb/$1.md"
+            return 0
+        fi
+    done
+    return 1
+}
+
+case "$1" in
+    list)
+        [ $# -eq 1 ] || usage
+        for name in $NAMES; do
+            p="$(resolve "$name")" && printf '%s %s\n' "$name" "$p"
+        done
+        exit 0
+        ;;
+    path)
+        shift
+        write=0
+        if [ "$1" = "--write" ]; then
+            write=1
+            shift
+        fi
+        case "$1" in
+            PRIME|profile|testing) ;;
+            *) usage ;;
+        esac
+        if [ "$write" = 1 ]; then
+            printf '%s\n' "$main/.claude/wb/$1.md"
+            exit 0
+        fi
+        resolve "$1"
+        ;;
+    *) usage ;;
+esac

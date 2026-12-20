@@ -2,7 +2,7 @@
 
 Templates for the structures this skill checks and the reports it produces. Read the relevant template in full when its step directs you here; match its structure exactly.
 
-## Beads Tracking Frontmatter Shape (Step 2)
+## Beads Tracking Frontmatter Shape (Step 1)
 
 tasks.md frontmatter must contain:
 
@@ -19,7 +19,7 @@ beads_tasks:
   # ... all tasks
 ```
 
-## Modified Files Section (Step 5)
+## Modified Files Section (Step 3)
 
 ```markdown
 ### 📝 Modified Files
@@ -40,44 +40,46 @@ npm test path/to/test1.spec.ts path/to/test2.test.ts
 
 ```
 
-## Manual Verification Request (Step 6 §3)
+## Checkpoint Report (Step 3)
 
-```
+Use "The Report" in [implement/checkpoint.md](../implement/checkpoint.md): its sections keep decisions, delivered behavior with the prover's result, the checks left for the person, test integrity, and follow-ups apart.
 
-✅ Phase [N] Automated Verification Complete
+## Phase Completion Report (Step 3)
 
-**Automated checks passed:**
-
-- ✅ All tests passing: [test command]
-- ✅ Linting clean: [lint command]
-- ✅ Build successful: [build command]
-
-**Beads state:**
-
-- ✅ All Phase [N] tasks closed: [list task IDs]
-
-**Manual verification required:**
-
-Please perform the following manual checks from design.md:
-
-1. [Manual verification item 1]
-2. [Manual verification item 2]
-3. [Manual verification item 3]
-
-Reply when manual verification is complete and I'll close the phase milestone.
-
-```
-
-## Phase Completion Report (Step 6 §5)
+Written as [writing-for-the-user.md](../../docs/reference/writing-for-the-user.md) says, with its sections in that order.
 
 ```
 
 ✅ Phase [N] Complete
 
+**Needs your decision:** [anything still open, with options and a recommendation, or "Nothing needs your decision"]
+
+**Decisions I made for you:** [each `judged:` and `rewrite:` record and each test gap closed without asking this phase, one line each with what reverses it, or "none"]
+
+**What this phase delivered** (by acceptance criterion):
+
+- [behavior the user can now rely on] (AC-n, task [id])
+- Intent progress: [one line per README Intent statement, with its status from the phase verifier]
+- Intent verdicts (final phase only, in place of Intent progress): [each statement with the verdict written to the README and its evidence in one clause, and each still awaiting your manual check, with no suffix written; as [intent-verdicts.md](../../docs/reference/intent-verdicts.md) says]
+- Deviations from the plan: [each, in plain words, with the answer given (accepted, fixed, or plan defect), or "none"]
+
+**Test integrity:**
+
+- Outer tests committed red first: [each named by the criterion it guards]
+- Integrity findings: [total] ([escalated] escalated); [the reviewer's Defect checks line, copied verbatim with its route and reasons, not summarised or reworded]; review findings filed: [each in plain words with its criterion and issue id]
+- Earlier phases' tests changed: [each with the task that declared it and its reason, or "none"]
+- Outer-test rewrites run: [each with the criterion it guards, its proof (mechanical, name only, or differential), and any case you accepted as not claimed, or "none"]
+- Coordinator records: [each `rewrite:`, `stub files:`, `checkpoint-auto:`, `deferred:`, and `judged:` record posted this phase, in plain words with its task or milestone, or "none"]
+
+**Follow-ups** (each: what it is, what it puts at risk, whether it blocks the next phase or the release, and when to do it):
+
+- Product and plan: [behavior gaps, design questions, and risks in the code such as security or performance, or none]; on the final phase, each deferred design question still open, as [deferred-design-questions.md](../../docs/reference/deferred-design-questions.md) says (it moves to Needs your decision only when that file's rule says so)
+- Test quality: [weak or brittle tests and checks that fail on correct code; a defect runner's `setup_hint`, as a `!` command for you to run; or none]
+
 **Beads tracking**:
 
-- ✅ Phase [N] milestone closed: [phase-milestone-id]
-- 🔓 Unblocked: [next-phase-milestone-id] and its initial tasks
+- ✅ Phase [N] milestone closed ([phase-milestone-id])
+- 🔓 Unblocked: the Phase [N+1] milestone ([next-phase-milestone-id]) and its first tasks, named in plain words
 
 **Progress Summary:**
 

@@ -18,7 +18,7 @@ NO PRODUCTION CODE WITHOUT A FAILING TEST FIRST
 
 Write code before the test? Delete it. Start over.
 
-**No exceptions:**
+**Outside the named exceptions below, code written before its test is never kept:**
 
 - Don't keep it as "reference"
 - Don't "adapt" it while writing tests
@@ -30,11 +30,13 @@ Write code before the test? Delete it. Start over.
 
 Write one minimal test showing what should happen. Run it. Watch it fail.
 
-**Verify failure is correct:**
+**Red is a failure caused by the behavior not being built yet:**
 
-- Test fails (not errors)
-- Fails because feature missing (not typos)
-- Failure message matches expectation
+- The test reached its assertion and failed with the message you expected; or
+- the run stopped because the class, module, method, or argument you are about to write does not exist yet. That is red too: do not write a stub first to turn it into an assertion failure. As you build, watch the failure move to the assertion before it passes. If it goes from the missing name straight to green, the assertion has not been seen to fail, so break the code once and see it fail.
+- A syntax error in the test, a missing helper or fixture, a failed setup, or an error in code that already exists is not red: fix the test or its setup first.
+
+Under /wb:implement and /wb:implement_inline, have wb:test-writer write the test; see the test-quality skill.
 
 ### GREEN - Minimal Code
 
@@ -56,18 +58,28 @@ After green only:
 
 Keep tests green. Don't add behavior.
 
+## Comments
+
+A comment states a lasting fact the code cannot show, or what a test cannot prove; history, plan ids, `file:line` citations, and commented-out code never go in one. The rule, what is exempt, and where each of those goes instead: [code-comments.md](../../docs/reference/code-comments.md).
+
+## Named exceptions
+
+This is the only list of work that skips test-first. Anything not named here needs a failing test.
+
+- Harness tasks: write the support code the task names and prove the harness by a deliberately wrong expectation failing on an assertion, then restore it (under /wb:implement and /wb:implement_inline, the implementer writes and declares the support code, since it carries no assertions and only an assertion needs an author other than the code's; wb:test-writer writes the proof test and makes both test edits)
+- Configuration, documentation, and build scripts
+- Refactors already covered by existing tests
+
 ## Common Rationalizations
 
 | Excuse | Reality |
-|--------|---------|
+| -------- | --------- |
 | "Too simple to test" | Simple code breaks. Test takes 30 seconds. |
 | "I'll test after" | Tests passing immediately prove nothing. |
-| "Already manually tested" | Ad-hoc ≠ systematic. No record, can't re-run. |
 | "Deleting X hours is wasteful" | Sunk cost fallacy. Keeping unverified code is debt. |
 | "Need to explore first" | Fine. Throw away exploration, start with TDD. |
-| "TDD will slow me down" | TDD faster than debugging. |
 
-## Red Flags - STOP and Start Over
+## Red Flags - Start Over
 
 - Code before test
 - Test passes immediately (didn't see it fail)
@@ -75,20 +87,12 @@ Keep tests green. Don't add behavior.
 - "Just this once"
 - "This is different because..."
 
-**All of these mean: Delete code. Start over with TDD.**
-
-## Quick Reference
-
-| Phase | Action | Verify |
-|-------|--------|--------|
-| RED | Write test | Fails for right reason |
-| GREEN | Minimal code | Test passes, others still pass |
-| REFACTOR | Clean up | All tests still green |
+**Outside the named exceptions, each of these means: delete the code and start over with TDD.**
 
 ## When Stuck
 
 | Problem | Solution |
-|---------|----------|
+| --------- | ---------- |
 | Don't know how to test | Write wished-for API first |
 | Test too complicated | Design too complicated. Simplify. |
 | Must mock everything | Code too coupled. Refactor. |

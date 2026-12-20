@@ -7,581 +7,86 @@ allowed-tools: Read
 
 # Implement Inline
 
-You are tasked with implementing tasks from a structured task list in `tasks.md`, following Test-Driven Development (TDD) practices and the phased implementation approach defined in the project documentation.
+You implement one phase of a plan's `tasks.md` yourself, in this session: you write the production code, and `wb:test-writer` writes every test. It is the same process as `/wb:implement` with you in the worker's place, so this file holds what differs and points at implement's playbooks for the rest. Read each playbook when its step says to, and work from the file, not from memory.
 
-Supporting file: [templates.md](templates.md) — output templates and the beads frontmatter shape. Read the named section when a step directs you to it.
+This stage needs from you: the phase to run; a go-ahead at each phase checkpoint after reading its proof, with the checks the prover could not do; an answer by name for each disproven criterion and each unexplained deviation; and a decision when a halt reaches you, which happens only for a question about the product, an integrity finding, or a defect in the plan; or `run unattended`, named in your own message, to let a checkpoint with nothing to decide be recorded without you and leave the rest for your return.
 
-## Initial Response
+Supporting files:
 
-This stage needs from you: the phase to run, and a go-ahead at each phase checkpoint.
+- [templates.md](templates.md): the frontmatter shape, the checkpoint report, and the completion report
+- implement's playbooks: [sub-agent-prompts.md](../implement/sub-agent-prompts.md), [records.md](../implement/records.md), [outer-tests.md](../implement/outer-tests.md), [failures.md](../implement/failures.md), [checkpoint.md](../implement/checkpoint.md), [unattended.md](../implement/unattended.md)
+- Plugin scripts (`test-integrity`, `wb-records`) are in `${CLAUDE_PLUGIN_ROOT}/scripts/` (`wb-plant-defect` is on PATH when wb-defects is installed). Type that path literally; the playbooks write it as `<plugin scripts>`.
 
-When invoked, check for arguments:
+With no arguments, ask for the plan directory and the phase (a number, or "continue" to resume).
 
-1. **If directory and phase provided** (e.g., `/implement_inline docs/plans/2025-01-08-my-project/ 1`):
-   - Use `$1` as project directory
-   - Use `$2` as phase number (or "continue" to resume)
-   - Read all documentation immediately
-   - Begin implementation
+## What Differs From /wb:implement
 
-2. **If partial arguments**:
-   - Use provided arguments
-   - Prompt only for missing ones
+- **You are the worker.** No `wb:task-worker` and no per-task `wb:task-verifier` run. Test integrity is checked once, across the whole phase, by the test review at the checkpoint (mode `inline`).
+- **You still never write a test.** Every test, outer and inner, comes from `wb:test-writer`. The party that writes the code does not shape the check on it, and that holds for you as it does for a worker. On a harness task the support code is yours; on a setup task (its description carries a `Setup files:` line) the setup that line names is yours.
+- **You commit each task yourself**, once its tests pass, before closing its bead.
+- **You do not decide your own stops.** You built the phase and want it finished. Before any stop other than a checkpoint's go-ahead, consult `wb:judge` ("The Judge" in [failures.md](../implement/failures.md)).
 
-3. **If no arguments**:
+The rest holds as in `/wb:implement`: only what tasks.md specifies; one plain command per Bash call ([non-interactive-shell.md](../../docs/reference/non-interactive-shell.md)); beads for all status; no asking "Want me to…?" between stops.
 
-   ```
-   I'll help you implement the tasks from your project. Please provide:
-   1. Path to the project documentation directory (e.g., docs/plans/2025-01-08-my-project/)
-   2. Which phase to implement (number or "continue" to resume from current phase)
-   3. Any specific context or constraints for this implementation session (optional)
+## Step 1: Read the Plan and Check Beads
 
-   I'll follow TDD practices and implement the tasks systematically.
-   ```
+**⛔ BARRIER 1: research.md, design.md, and tasks.md read in full — work built on partial reads carries the gaps into every task**
 
-## Implementation Philosophy
+Read all three, then [rules-and-intents.md](../../docs/reference/rules-and-intents.md): the hard list and every line marked `strength: hard` hold literally. Before the first task, put to the person together ("Pending decisions" in [writing-for-the-user.md](../../docs/reference/writing-for-the-user.md)) each conflict in the plan's product wording and each earlier plan's outer test this design's renames would break and that is not name only ("Earlier Plans' Outer Tests a Rename Breaks" in [outer-tests.md](../implement/outer-tests.md)). Run the tasks those do not touch while they wait.
 
-### Core Principles
+Then check beads: `bd info`, `bd context`, and `bd show [epic-id]` (from tasks.md frontmatter `beads_epic`) must work; otherwise follow [beads-not-initialized.md](../../docs/reference/beads-not-initialized.md) and stop. Frontmatter without beads ids: tell the person to run `/wb:create_tasks`.
 
-1. **TDD Cycle**: Red → Green → Refactor for each task
-2. **Phase Boundaries**: Complete phases fully before proceeding
-3. **ZERO SCOPE CREEP**: Implement EXACTLY what's in tasks.md - NO additions, NO improvements, NO extras
-4. **Progress Tracking**: Use beads for ALL status tracking (`bd update`, `bd close`)
-5. **Verification Gates**: Respect ⛔ CHECKPOINT markers between phases
-6. **Documentation First**: Read research.md and design.md for context before starting
+## Step 2: The Task Loop
 
-### Scope
+Before the phase's first task, record `git rev-parse HEAD` as the phase's starting commit. Then for each task `bd ready` lists, in order:
 
-Implement exactly what tasks.md specifies: extras widen what the next phase must trust. Do not add features, refactors, optimizations, error handling, or abstractions the task does not name. If you think something is missing, stop and ask rather than adding it.
+1. **Take and claim it**: `bd show [task-id] --json`, then `bd update [task-id] --claim`. An outer test step (`phaseN_outer_n`) is done inside the implementation task it blocks.
+2. **Tests first**, from the "Test-Writer Prompts" in [sub-agent-prompts.md](../implement/sub-agent-prompts.md):
+   - **Outer tests**: for each criterion the task cites that has no `red(AC-n)` commit, spawn `wb:test-writer` in outer mode (criteria sharing a file go one per spawn). Run each returned test yourself and confirm it fails with a valid red (on an assertion, or because code this plan creates does not exist yet: "Outer Tests on Code That Does Not Exist Yet" in [outer-tests.md](../implement/outer-tests.md); write no stub for it), commit each alone as `red(AC-n): <criterion title>`, and close each outer step with its red record ("Red record" in [records.md](../implement/records.md)). A block that is blocked, or a failure that is neither an assertion nor a stop on code this plan creates, commits nothing and goes to the judge.
+   - **The task's own tests**: spawn `wb:test-writer` in task mode. It writes what the task needs beyond the outer tests and shows each failing on an assertion, or reports that none is needed.
 
-### Extras and edits
+   A spawn in an interactive session runs in the background: its block arrives as a completion notification. Do not `sleep` or poll; end the turn, or read the code you will change, until it arrives.
+3. **RED**: run the tests written for the task and confirm each fails as its report or red record says: on an assertion, or because the code this task creates does not exist yet. For a not-built red, watch for the assertion failure once your code loads; if the test goes straight to green, say so at the checkpoint.
+4. **GREEN**: the minimum code that passes. Run the task's tests, then the related ones for regression.
+5. **REFACTOR**: clean up while the tests stay green, following the patterns in research.md. Then run the repository's format and lint commands (the Checks section of `.claude/wb/profile.md`, at the path `"${CLAUDE_PLUGIN_ROOT}/scripts/wb-config" path profile` prints, or research and CI) on the files you changed. Each test-writer does the same on its test files before it reports, so an outer test is clean before its red commit; a style fix after that commit is a change to an approved test.
+6. **When you need a test you do not have**, spawn `wb:test-writer` in request mode, giving the behavior as inputs and observable results from the criterion's example, never as the code you plan to write. To change an existing test, ask it; an outer test changes only as "Changing an Outer Test" in [outer-tests.md](../implement/outer-tests.md) says.
+7. **Record what the review needs**, with `<plugin scripts>/wb-records put [task-id] --file <path>` (the file form in "Posting text to beads", [non-interactive-shell.md](../../docs/reference/non-interactive-shell.md)): `created files:` listing every file you created; on a harness task, `support files:` with one path per line; on a setup task, `setup files:` likewise. Check the comment ids the test-writers returned with `wb-records have`; post a missing report from the text the agent returned, verbatim, never one you wrote.
+8. **Check the comments** on the lines this task added or changed, against [code-comments.md](../../docs/reference/code-comments.md): remove each never-listed comment from code you wrote; for one in a test, ask `wb:test-writer` in request mode to remove it, because you never edit a test. Post nothing new.
+9. **Commit and close**: one commit for the task, its message naming the task and its beads id, then `bd close [task-id] --reason "Implemented [feature], tests passing"`.
 
-If you find a pre-existing bug, a performance concern, or behavior the task doesn't mention, don't fix, optimize, or extend it unless the requested behavior cannot work without it — record it in Implementation Notes as a follow-up. This is about extras only: implement every behavior the task asks for, completely.
+**When something does not fit the plan** (the code is not what research described, a task cannot succeed as written, a test-writer block is blocked): stop the task and consult the judge. It repairs or settles what is about tests and records, and writes the question when it is the person's. A plan defect follows "Plan Defect" in [failures.md](../implement/failures.md).
 
-When it will not affect the end result, edit a file in place rather than rewriting it — fewer tokens, same outcome.
+**No acceptance criteria: plan predates 5.0.0.** Say so in your output, skip the outer tests, and keep everything else: the task's own tests still come from `wb:test-writer`.
 
-### TDD Implementation Flow
+## Step 3: The Phase Checkpoint
 
-For each implementation task:
+**⛔ BARRIER 2: every phase task closed — a checkpoint on a partial phase reports work that has not landed**
 
-```
-1. RED Phase (Write Failing Test First)
-   - Write test that defines the expected behavior
-   - Run test to confirm it fails
-   - Tracked in beads as testing task
+`bd show [phase-milestone-id]` must show nothing still blocking it. Then **read [checkpoint.md](../implement/checkpoint.md) NOW** and follow it, with these differences:
 
-2. GREEN Phase (Minimal Implementation)
-   - Write just enough code to make test pass
-   - No optimization, just make it work
-   - Run test to confirm it passes
-   - Tracked in beads as implementation task
+- The test reviewer runs in mode `inline` and checks test integrity across the whole phase itself, since no per-task verifier did. Give it the phase task ids; it reads the test-writer reports and your `support files:` and `setup files:` records from them.
+- A test gap closed without asking is fixed by `wb:test-writer` and then checked by the test reviewer's one confirming review (the `Confirm:` line in checkpoint.md), since there is no task verifier. An outer-test rewrite is checked by that reviewer as [rewrite-verification.md](../../docs/reference/rewrite-verification.md) says.
+- Present the report as "The Report" in checkpoint.md gives it.
 
-3. REFACTOR Phase (Improve Without Breaking)
-   - Clean up code while tests stay green
-   - Run tests after each change
-   - Close beads issue: `bd close [task-id]`
-```
+**⛔ BARRIER 3: the test reviewer, the phase verifier, the prover, and every settling review have returned before you write the report.**
 
-## Process Steps
+**⛔ CHECKPOINT: the next phase builds on what a person has accepted.** Close the milestone only after the person's reply, with every answer applied. Recommend a fresh session for the next phase.
 
-### Step 1: Read and Understand Context
+## Step 4: After the Phase
 
-**⛔ BARRIER 1: research.md, design.md, and tasks.md read in full — implementing from partial reads produces work that misses the plan**
+As `/wb:implement`'s Step 6: run `/wb:update_status [project-directory]` (the only writer of the frontmatter's status, phase, and counts); add implementation notes to tasks.md; record durable learnings with `bd remember`; persist beads when a remote or backup is configured.
 
-```javascript
-const projectDir = $1 || /* prompt for it */;
-const phase = $2 || /* prompt for it */;
+## Unattended Mode
 
-// Read all project files
-const researchFile = `${projectDir}/research.md`;
-const designFile = `${projectDir}/design.md`;
-const tasksFile = `${projectDir}/tasks.md`;
-```
+Only the person's own message naming `run unattended` starts it, and their next message ends it. **Read [unattended.md](../implement/unattended.md) before acting in it.** Its checkpoint rules apply with no verification reports to expect, and a stop the judge returns for the person parks the task.
 
-1. **Read project structure**:
-   - Check that specified directory exists
-   - Verify presence of research.md, design.md, tasks.md
+## Resume
 
-2. **Read research.md FULLY**:
-   - Understand what currently exists in the codebase
-   - Note patterns and conventions to follow
-   - Identify key file:line references
+After a compaction, everything you recall about the plan is paraphrase: re-read research.md, design.md, and tasks.md, and the playbook for the step you are in. With "continue": beads is the source of truth (`bd ready`, `bd list --status=in_progress`); a `halted:` comment on an open phase task means the phase halted there, so take that up first; a task left `in_progress` is yours to finish, after reading what landed (`git status`, `git diff`) and its test-writer reports. Recover the phase's starting commit as the parent of its earliest task or `red(AC-n)` commit.
 
-3. **Read design.md FULLY**:
-   - Understand the desired end state
-   - Review success criteria for the phase
-   - Note both automated and manual verification requirements
+## Do Not
 
-4. **Read tasks.md FULLY**:
-   - Identify current phase from frontmatter
-   - Count completed vs remaining tasks
-   - Note which tasks beads reports as ready (`bd ready`)
-
-**Implement ONLY what's specified**
-
-After reading all documentation, synthesize:
-
-- What patterns should I follow from research?
-- What's the goal from the design?
-- What EXACT tasks are specified in tasks.md?
-- REMEMBER: Do NOT add anything not explicitly listed
-
-### Step 2: Set Up Task Tracking with Beads
-
-Use beads for all task tracking (phases and granular tasks), not TaskCreate/TaskUpdate or markdown checkboxes.
-
-#### Verify Beads is Initialized
-
-First, check that beads is working:
-
-```bash
-bd info    # Check beads is initialized
-```
-
-**If beads is not initialized or has errors**: follow [docs/reference/beads-not-initialized.md](../../docs/reference/beads-not-initialized.md) — present its standard message and stop until the user initializes beads.
-
-#### Beads Persistence
-
-Persistence: see [docs/reference/beads-mode.md](../../docs/reference/beads-mode.md); nothing to detect. The local database is the source of truth; a Dolt remote or `bd backup` carries it across machines.
-
-#### Session-Start Sanity Check
-
-Read `beads_epic` from tasks.md frontmatter. If it is present, confirm the right database is open before doing any work (see [docs/reference/beads-mode.md](../../docs/reference/beads-mode.md)):
-
-```bash
-bd context            # resolved database name and beads dir
-bd show [epic-id]     # the plan's epic; must resolve
-bd stats              # total issue count
-bd version            # requires bd 1.1.0 or later
-```
-
-If `bd show [epic-id]` fails, present the Wrong database case from [docs/reference/beads-not-initialized.md](../../docs/reference/beads-not-initialized.md) and stop. If the frontmatter has no `beads_epic`, note "plan predates beads tracking, sanity check skipped" and continue.
-
-#### Verify Beads Tracking Configuration
-
-Check that tasks.md frontmatter has beads tracking: `beads_epic`, `beads_phases`, and `beads_tasks` must all be present. For the exact shape, read the "Beads Tracking Frontmatter Shape" section of [templates.md](templates.md).
-
-**If frontmatter is missing beads tracking**: Tell user "Beads tracking not configured. Run `/wb:create_tasks` to set up beads issues for all tasks."
-
-#### Find Available Work
-
-Use beads to find what's ready to work on:
-
-```bash
-bd ready    # Show all tasks with no blockers (ready to start)
-```
-
-This shows:
-
-- Tasks with no dependencies (can start immediately)
-- Tasks whose dependencies are all closed (newly unblocked)
-- Both granular tasks and phase milestones
-
-#### Claim and Track Tasks
-
-For each task you work on:
-
-```bash
-# Review task details before starting
-bd show [task-id]    # See description, dependencies, blockers
-
-# Claim the task
-bd update [task-id] --claim
-
-# When complete
-bd close [task-id] --reason "Brief description of what was done"
-
-# Check what's now unblocked
-bd ready
-```
-
-**Workflow**:
-
-1. `bd ready` - Find available work
-2. `bd show [id]` - Review task details
-3. `bd update [id] --claim` - Claim it
-4. Implement with TDD (Red → Green → Refactor)
-5. `bd close [id]` - Mark complete
-6. `bd ready` - Find next task
-
-**Phase Milestone Tracking**:
-
-- Phase milestones are automatically unblocked when all their task dependencies close
-- Close the phase milestone only after ALL phase tasks are done AND manual verification passes
-- Use `bd show [phase-milestone-id]` to see which tasks still block the milestone
-
-| Tool | Use Case |
-|------|----------|
-| Beads | ALL task tracking (granular tasks AND phase milestones) |
-| Markdown | Documentation only (what the plan is, not status) |
-
-### Step 3: Implement Phase Tasks
-
-#### For Each Implementation Task
-
-**A. Test First (RED)**
-
-```markdown
-🔴 Writing test for: [task description]
-```
-
-1. Create/update test file
-2. Write test that captures the requirement
-3. Run test to confirm failure:
-
-   ```bash
-   # Example commands (adapt to project):
-   npm test path/to/test.spec.ts
-   go test ./path/to/package -run TestName
-   pytest tests/test_feature.py::test_name
-   ```
-
-4. Confirm test fails for the right reason
-
-**B. Implementation (GREEN)**
-
-```markdown
-🟢 Implementing: [task description]
-```
-
-1. Write minimal code to pass the test
-2. Focus on making it work, not perfect
-3. Run test to confirm it passes
-4. Run related tests to ensure no regression
-
-**C. Refactor (REFACTOR)**
-
-```markdown
-♻️ Refactoring: [task description]
-```
-
-1. Improve code quality while keeping tests green
-2. Consider patterns from research.md
-3. Run tests after each change
-4. One commit per task once its tests pass, before closing the bead; the message names the task and its beads id. Structural and behavioral changes are separated at the task level (create_tasks' structure-before-behavior rule), so one commit per task keeps them apart.
-
-**D. Update Progress**
-
-After completing each task:
-
-1. Close the beads issue:
-
-   ```bash
-   bd close [task-id] --reason "Implemented [feature], tests passing"
-   ```
-
-2. Check what's newly available:
-
-   ```bash
-   bd ready    # See what's now unblocked
-   ```
-
-3. Optionally add implementation notes to tasks.md:
-
-   ```markdown
-   ## Implementation Notes
-   - [YYYY-MM-DD] Completed [task-id]: [brief note about discoveries or deviations]
-   ```
-
-**Do NOT**:
-
-- ❌ Update checkboxes in tasks.md (documentation only)
-- ❌ Use TaskCreate/TaskUpdate (not persisted)
-- ❌ Update frontmatter counts manually (beads is source of truth; /wb:update_status is the sole writer of those fields)
-
-### Step 4: Handle Testing Tasks
-
-For dedicated testing tasks:
-
-1. **Unit Tests**:
-   - Test individual functions/methods
-   - Mock external dependencies
-   - Aim for edge cases identified in design.md
-
-2. **Integration Tests**:
-   - Test component interactions
-   - Use real implementations where possible
-   - Verify data flow matches research findings
-
-Follow project testing patterns identified in research.md.
-
-### Step 5: Run Phase Verification
-
-**⛔ BARRIER 2: every phase task closed — verification on a partial phase reports work that has not landed**
-
-#### Automated Verification
-
-Run all automated checks from the phase's "Automated Verification" section:
-
-```bash
-# Adapt these to actual commands from tasks.md
-make test           # or npm test, go test ./..., pytest
-make lint           # or npm run lint, golangci-lint run
-make typecheck      # or npm run typecheck, go build ./...
-make build          # or npm run build, go build
-```
-
-Fix any issues before proceeding.
-
-#### Update Modified Files Section
-
-After implementation, update the "Modified Files" section in tasks.md. Read the "Modified Files Section" template in [templates.md](templates.md) NOW and follow it exactly.
-
-### Step 6: Phase Checkpoint
-
-**⛔ CHECKPOINT: Phase [N] Complete — the next phase builds on what a human has accepted**
-
-Complete these steps IN ORDER before proceeding to next phase:
-
-#### 1. Verify All Phase Tasks Closed
-
-```bash
-# Check the phase milestone: blockedBy must be empty (authoritative —
-# every phase task blocks the milestone, so empty means all closed)
-bd show [phase-milestone-id]
-
-# Verify nothing is still in progress
-bd list --status=in_progress
-```
-
-**Requirement**: All phase task beads issues must be closed.
-
-#### 2. Run Automated Verification
-
-```bash
-# Adapt these to actual commands from tasks.md
-make test           # or npm test, go test ./..., pytest
-make lint           # or npm run lint, golangci-lint run
-make typecheck      # or npm run typecheck, go build ./...
-make build          # or npm run build, go build
-```
-
-**Requirement**: All automated checks must pass.
-
-#### 3. Request Manual Verification
-
-Present the manual verification checklist to the user. Read the "Manual Verification Request" template in [templates.md](templates.md) NOW and follow it exactly — automated results, beads state, then the manual checks from design.md.
-
-**Requirement**: Wait for user confirmation before proceeding.
-
-#### 4. Close Phase Milestone
-
-**ONLY after user confirms manual verification**, close the milestone:
-
-```bash
-bd close [phase-milestone-id] --reason "Phase [N] complete: [summary]. All tasks closed, automated verification passed, manual verification confirmed."
-bd ready  # Check what's now unblocked (next phase milestone tasks)
-```
-
-#### 5. Report Completion
-
-Report using the "Phase Completion Report" template in [templates.md](templates.md) — read it before writing the report.
-
-### Step 7: Update Status
-
-After phase completion and verification:
-
-1. **Verify beads state**:
-
-   ```bash
-   bd stats    # Check overall progress
-   bd list --status=closed    # See what's complete
-   bd ready    # See what's available next
-   ```
-
-2. **Reconcile tasks.md frontmatter via `/wb:update_status`**: run `/wb:update_status [project-directory]` to update `status`, `current_phase`, and `completed_tasks` from beads state — `update_status` is the sole writer of those fields, so do not hand-edit them here.
-
-3. **Add implementation notes** if there were discoveries:
-
-   ```markdown
-   ## Implementation Notes
-   - [YYYY-MM-DD] Phase [N] complete: [key learnings, deviations from plan]
-   ```
-
-4. **Record durable learnings.** If this phase established something the next session would otherwise rediscover — a repository convention, a tool quirk, a constraint the plan did not state — record it:
-
-   ```bash
-   bd remember --key <project>-<slug> "<one sentence: the fact, then why it matters>"
-   ```
-
-   Qualifies: constraints and conventions. Does not qualify: task outcomes (beads has them), plan deviations (Implementation Notes has them), anything specific to one task. Search first with `bd memories <keyword>` and update in place rather than duplicating. Memories are workspace-wide, shared across every plan in this repository. They are excluded from `bd export` by default, so only a Dolt remote or `bd backup` carries them to another machine.
-
-5. **Persist beads state** (one question; see [docs/reference/beads-mode.md](../../docs/reference/beads-mode.md)):
-
-   ```bash
-   # Persist beads state (see plugin/docs/reference/beads-mode.md)
-   if bd config get sync.remote 2>/dev/null | grep -qv "not set"; then bd dolt push; fi
-   if [ "$(bd config get backup.enabled 2>/dev/null)" = "true" ]; then bd backup sync; fi
-   ```
-
-   Nothing else: the Dolt directory under `.beads/` is never committed.
-
-## Handling Mismatches
-
-When implementation differs from tasks:
-
-```
-⚠️ Implementation Variance Detected
-
-**Task states**: [what the task says to do]
-**Reality found**: [actual situation in code]
-**Impact**: [why this matters]
-
-**Options**:
-1. Adapt implementation to match codebase reality
-2. Update task to reflect necessary changes
-3. Skip task with documentation of why
-
-How should I proceed?
-```
-
-Document any deviations in the "Implementation Notes" section of tasks.md.
-
-## Resume Logic
-
-When resuming work (phase = "continue"):
-
-1. **Check beads state** (source of truth):
-
-   ```bash
-   # See overall progress
-   bd stats
-
-   # Find what's ready to work on
-   bd ready
-
-   # Check what's currently in progress
-   bd list --status=in_progress
-
-   # Check what's been completed
-   bd list --status=closed
-   ```
-
-2. **Review context**:
-   - Read tasks.md "Implementation Notes" for discoveries
-   - Read research.md and design.md for context
-   - Check current_phase in frontmatter (for reference)
-
-3. **Verify previous work** (optional):
-
-   ```bash
-   # Run tests to ensure previous work is solid
-   [test command from tasks.md]
-   ```
-
-4. **Continue from next available task**:
-   - `bd ready` shows what's available (no blockers)
-   - `bd show [task-id]` to review task details
-   - `bd update [task-id] --claim` to claim it
-   - Implement with TDD cycle
-   - `bd close [task-id]` when complete
-   - Trust completed work (closed beads issues) unless tests fail
-
-## TDD Best Practices
-
-### Test Quality
-
-- **Test behavior, not implementation**
-- **One assertion per test** (when practical)
-- **Descriptive test names**: `should_return_error_when_payment_exceeds_limit`
-- **Arrange-Act-Assert** pattern
-- **Test edge cases** identified in design.md
-
-### When to Skip TDD
-
-These task types are the named exceptions to tdd-discipline's Iron Law, because they add no new production behavior:
-
-- Configuration changes
-- Documentation updates
-- Refactoring with existing tests
-- Build/deployment scripts
-
-For these, update tasks.md appropriately but skip RED phase.
-
-## Special Considerations
-
-### Modified Files Tracking
-
-Maintain the "Modified Files" section in tasks.md to help with:
-
-- Targeted test running (just phase files)
-- Code review focus
-- Rollback if needed
-- Understanding scope of changes
-
-### Quick Test Commands
-
-Generate phase-specific test commands to avoid running entire suite:
-
-```bash
-# Instead of running all tests
-npm test
-
-# Run just this phase's tests
-npm test src/feature/*.test.ts tests/integration/feature.test.ts
-```
-
-### Daily Progress Pattern
-
-```
-1. Check beads state: `bd ready` and `bd list --status=in_progress`
-2. Read tasks.md for context (what the plan is)
-3. Choose next task from `bd ready` output
-4. Claim task: `bd update [task-id] --claim`
-5. Implement with TDD cycle (Red → Green → Refactor)
-6. Close task: `bd close [task-id] --reason "..."`
-7. Check what's unblocked: `bd ready`
-8. Repeat steps 3-7 for next task
-9. Run verification at phase boundaries
-10. If phase milestone complete: close it with `bd close [milestone-id]`
-11. Add implementation notes to tasks.md if needed
-12. Push to the Dolt remote if one is configured (see docs/reference/beads-mode.md)
-```
-
-## Error Handling
-
-### Test Failures During Implementation
-
-If tests fail unexpectedly:
-
-1. Check if codebase changed since design was written
-2. Verify test is testing the right thing
-3. Check for environment issues
-4. Document any fixes needed in Implementation Notes
-
-### Verification Failures
-
-If automated verification fails after implementation:
-
-1. Fix issues before marking phase complete
-2. Re-run full verification suite
-3. Update test commands if they've changed
-4. Document any special setup needed
-
-## Important Guidelines
-
-### DO
-
-- ✅ Follow TDD cycle: Red → Green → Refactor
-- ✅ Read ALL documentation files FULLY first
-- ✅ Use `bd ready` to find available work
-- ✅ Use `bd update [id] --claim` to claim tasks
-- ✅ Use `bd close [id]` when tasks complete
-- ✅ Respect phase boundaries and checkpoints
-- ✅ Track modified files for easier testing
-- ✅ Generate phase-specific test commands
-- ✅ Document any deviations in Implementation Notes
-- ✅ Push to the Dolt remote if one is configured, at session end
-
-### Do not
-
-- Skip writing tests first (except for the noted exceptions).
-- Move to the next phase without verification, or implement multiple phases without checkpoints unless explicitly instructed.
-- Close manual verification without user confirmation.
-- Act on a partial read: if Read returns a partial view of a large file, page through the rest with offset/limit.
-- Use TaskCreate/TaskUpdate/TodoWrite or markdown checkboxes for tracking; beads is the source of truth, markdown documents the plan.
-
-## Synchronization Points
-
-1. **⛔ BARRIER 1**: After reading all documentation - full context required
-2. **⛔ BARRIER 2**: After phase completion - all tasks must be done
-3. **⛔ CHECKPOINT**: Between phases - requires human verification
+- Write, edit, or delete a test case; ask `wb:test-writer`.
+- Run a check or a decision in an agent's place: the reviewer reviews, the prover proves, the judge judges.
+- Update checkboxes or frontmatter counts by hand, or use TaskCreate or TodoWrite: beads holds status.
+- Close a phase milestone before the person's reply to its checkpoint.
