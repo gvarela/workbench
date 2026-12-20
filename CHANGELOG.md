@@ -6,7 +6,7 @@ All notable changes to the wb plugin. Versions are release cuts — installers r
 
 ## [5.0.0] — 2026-12-20
 
-A major release. 5.0 changes what "done" means: a plan states its acceptance criteria before any code is written, a separate agent writes every test, and each phase is proven by running the product before you are asked to accept it. Around that, design asks better questions, runs stop less often and ask clearer ones, and the core instructions are a third of their old size. To stay on 4.0, see "Staying on an earlier major version" in the README; to move, read [docs/upgrading-to-5.md](docs/upgrading-to-5.md).
+A major release. 5.0 changes what "done" means: a plan states its acceptance criteria before any code is written, a separate agent writes every test, and each phase is proven by running the product before you are asked to accept it. Around that, design asks better questions, runs stop less often and ask clearer ones, and the core instructions are a third of their old size. To stay on 4.0, see "Staying on 4.0" in the README; to move, read [docs/upgrading-to-5.md](docs/upgrading-to-5.md).
 
 ### At a glance
 
@@ -160,7 +160,7 @@ The full guide is [docs/upgrading-to-5.md](docs/upgrading-to-5.md): what changes
 5. A plan run on an earlier alpha may carry `delegation:`, `re-baseline:`, and `auto-continue:` records and `Sanctioned rewrite:` task lines. They are read as history; a `Sanctioned rewrite:` line still marks a rewrite task. Replies such as `delegate: test upkeep` and `sanction: R1` no longer do anything.
 6. On a large repository, narrow the scope before running `/wb:test-audit`; the skill shows its estimate before it spends anything.
 7. Replace `/wb:validate_execution <dir>` with `/wb:validate_phase <dir> all` (or `<dir> <phase>` for one phase) in scripts, handoffs, and notes; the old name no longer resolves.
-8. Not ready to move? 4.0.0 stays installable from the `4.x` branch, which takes critical fixes only (README, "Staying on an earlier major version").
+8. Not ready to move? 4.0.0 stays installable from the `4.x` branch, which takes critical fixes only (README, "Staying on 4.0").
 
 ### Evidence
 

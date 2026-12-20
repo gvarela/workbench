@@ -18,14 +18,9 @@ claude plugin marketplace add gvarela/workbench
 claude plugin install wb@gvarela-workbench
 ```
 
-### Staying on an earlier major version
+### Staying on 4.0
 
-5.0.0 changes how plans are tested and how phases are checked (see the [5.0.0 migration notes](CHANGELOG.md) and [docs/upgrading-to-5.md](docs/upgrading-to-5.md)). Earlier majors stay installable from maintenance branches, which take critical fixes only:
-
-| Version | Branch | What it is |
-| --- | --- | --- |
-| 4.0.0 | [`4.x`](https://github.com/gvarela/workbench/tree/4.x) | The last release before testing guidance: no acceptance criteria, outer tests, or checkpoint agents |
-| 1.1.0 | [`1.x`](https://github.com/gvarela/workbench/tree/1.x) | The final pre-2.0 release: old `commands/` layout, pre-embedded-Dolt beads |
+5.0.0 changes how plans are tested and how phases are checked (see the [5.0.0 migration notes](CHANGELOG.md) and [docs/upgrading-to-5.md](docs/upgrading-to-5.md)). 4.0.0, the last release before testing guidance (no acceptance criteria, outer tests, or checkpoint agents), stays installable from the [`4.x`](https://github.com/gvarela/workbench/tree/4.x) maintenance branch, which takes critical fixes only.
 
 **Already on 4.0.0 and want to stay there:** do nothing. Updates are pull-based, so you stay on 4.0.0 until you run `claude plugin update wb@gvarela-workbench`. Do not run it.
 
@@ -51,7 +46,7 @@ The 4.x marketplace offers `wb` only; the `wb-status` and `wb-defects` companion
 
 For one session without installing, run a checkout of the branch: `git clone -b 4.x https://github.com/gvarela/workbench wb-4x && claude --plugin-dir wb-4x/plugin`.
 
-To move to 5.0 later, remove the marketplace and add it again without `#4.x` (or drop the `ref`), then install `wb` again. For 1.x, use `#1.x` in the same marketplace commands; for `--plugin-dir`, point at the checkout's root, since 1.x predates the `plugin/` folder.
+To move to 5.0 later, remove the marketplace and add it again without `#4.x` (or drop the `ref`), then install `wb` again.
 
 For local development:
 

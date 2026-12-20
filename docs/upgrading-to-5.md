@@ -4,7 +4,7 @@ wb 5 is a substantial change. The stage chain is the same, and every stage does 
 
 The full list of changes, with their reasons and evidence, is the 5.0.0 section of [CHANGELOG.md](../CHANGELOG.md). The commands are described in [commands-reference.md](commands-reference.md), and the testing flow, with diagrams, in [how-testing-works.md](how-testing-works.md).
 
-Not ready to upgrade? 4.0.0 stays installable from the `4.x` branch, which takes critical fixes only; "Staying on an earlier major version" in the [README](../README.md) has the steps.
+Not ready to upgrade? 4.0.0 stays installable from the `4.x` branch, which takes critical fixes only; "Staying on 4.0" in the [README](../README.md) has the steps.
 
 ## What 5 is for
 
