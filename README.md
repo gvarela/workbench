@@ -18,7 +18,35 @@ claude plugin marketplace add gvarela/workbench
 claude plugin install wb@gvarela-workbench
 ```
 
-> **Using the pre-2.0 version?** The final 1.x release (v1.1.0, old `commands/` layout, pre-embedded-Dolt beads) lives on the [`1.x` branch](https://github.com/gvarela/workbench/tree/1.x). It receives critical fixes only — see [RELEASING.md](RELEASING.md) and the [2.0.0 migration notes](CHANGELOG.md) before upgrading.
+### Staying on 4.0
+
+5.0.0 changes how plans are tested and how phases are checked (see the [5.0.0 migration notes](CHANGELOG.md) and [docs/upgrading-to-5.md](docs/upgrading-to-5.md)). 4.0.0, the last release before testing guidance (no acceptance criteria, outer tests, or checkpoint agents), stays installable from the [`4.x`](https://github.com/gvarela/workbench/tree/4.x) maintenance branch, which takes critical fixes only.
+
+**Already on 4.0.0 and want to stay there:** do nothing. Updates are pull-based, so you stay on 4.0.0 until you run `claude plugin update wb@gvarela-workbench`. Do not run it.
+
+**Installing 4.0, or pinning an existing install so an update cannot move it:** point the marketplace at the `4.x` branch. Removing the marketplace uninstalls its plugins, so install `wb` again afterwards:
+
+```bash
+claude plugin marketplace remove gvarela-workbench   # skip on a fresh install
+claude plugin marketplace add gvarela/workbench#4.x
+claude plugin install wb@gvarela-workbench
+```
+
+The 4.x marketplace offers `wb` only; the `wb-status` and `wb-defects` companions are 5.0 additions. To declare the pin for a whole team, set the marketplace source in settings:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "gvarela-workbench": {
+      "source": { "source": "github", "repo": "gvarela/workbench", "ref": "4.x" }
+    }
+  }
+}
+```
+
+For one session without installing, run a checkout of the branch: `git clone -b 4.x https://github.com/gvarela/workbench wb-4x && claude --plugin-dir wb-4x/plugin`.
+
+To move to 5.0 later, remove the marketplace and add it again without `#4.x` (or drop the `ref`), then install `wb` again.
 
 For local development:
 

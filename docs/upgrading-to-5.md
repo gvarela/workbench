@@ -2,7 +2,9 @@
 
 wb 5 is a substantial change. The stage chain is the same, and every stage does more: plans say what "done" means before any code is written, a separate agent writes every test, and each phase is checked three ways before you are asked to accept it. This guide says what changes for you, what to do with plans already in flight, and what to expect in time and cost.
 
-The full list of changes, with their reasons and evidence, is the Unreleased section of [CHANGELOG.md](../CHANGELOG.md). The commands are described in [commands-reference.md](commands-reference.md), and the testing flow, with diagrams, in [how-testing-works.md](how-testing-works.md).
+The full list of changes, with their reasons and evidence, is the 5.0.0 section of [CHANGELOG.md](../CHANGELOG.md). The commands are described in [commands-reference.md](commands-reference.md), and the testing flow, with diagrams, in [how-testing-works.md](how-testing-works.md).
+
+Not ready to upgrade? 4.0.0 stays installable from the `4.x` branch, which takes critical fixes only; "Staying on 4.0" in the [README](../README.md) has the steps.
 
 ## What 5 is for
 
@@ -136,7 +138,7 @@ The `wb-status` plugin is a separate, prototype mod that shows a plan's stage an
 
 ## Known limits
 
-Parts of wb 5 have been run on fixtures and not yet on real work, or not at all. The consolidation plan's notes (`docs/plans/2026-11-13-consolidation/tasks.md`) keep the full list. The ones most likely to matter:
+Parts of wb 5 have been run on fixtures and not yet on real work, or not at all. The consolidation plan's notes keep the full list; the plan was removed from the tree at 5.0.0, so read it in git with `git show f97feb9:docs/plans/2026-11-13-consolidation/tasks.md`. The ones most likely to matter:
 
 - The design passes have been driven by scripted answers, not yet by a person in an interview.
 - `.claude/wb/profile.md` has been composed by the design stage and not yet written and read back by a later plan.
