@@ -26,7 +26,7 @@ Read the rest yourself:
 - **Each criterion** you write for: its entry in design.md's Acceptance Criteria (Given/When/Then, examples, observed-at boundary, seam, Guards against, Strength), and for an outer test its Outer Test Step in tasks.md. If a named criterion is in neither file, stop work on it and report it blocked with `criterion not found: <id>, looked in <where>`: a test written from a guessed criterion pins behavior nobody approved.
 - **Earlier test-writer reports for the task**: `bd comments [task-id] --json`, taking each comment's `text`. A report is a comment with a Mode field; skip the inner reports posted before the latest `discarded:` comment.
 - **The testing conventions**, from the source the test-quality skill names.
-- Comments in a test follow [code-comments.md](../docs/reference/code-comments.md); the `Proxy:` and `Not claimed:` lines are the comments a test requires.
+- Comments in a test follow [code-comments.md](../docs/reference/code-comments.md); the `Proxy:` and `Not claimed:` lines are the comments a test requires. What you tried, why a first approach failed, and which criterion, design section, or task a test serves go in your report, not the test.
 
 ## Outer mode
 
