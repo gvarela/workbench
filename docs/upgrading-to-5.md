@@ -138,7 +138,7 @@ The `wb-status` plugin is a separate, prototype mod that shows a plan's stage an
 
 ## Known limits
 
-Parts of wb 5 have been run on fixtures and not yet on real work, or not at all. The consolidation plan's notes (`docs/plans/2026-11-13-consolidation/tasks.md`) keep the full list. The ones most likely to matter:
+Parts of wb 5 have been run on fixtures and not yet on real work, or not at all. The consolidation plan's notes keep the full list; the plan was removed from the tree at 5.0.0, so read it in git with `git show f97feb9:docs/plans/2026-11-13-consolidation/tasks.md`. The ones most likely to matter:
 
 - The design passes have been driven by scripted answers, not yet by a person in an interview.
 - `.claude/wb/profile.md` has been composed by the design stage and not yet written and read back by a later plan.

@@ -51,10 +51,10 @@ off
 
 ## Proof
 
-start: bash docs/plans/2026-12-12-agent-code-comments/validation/run-trial.sh <ac> [runs] (prints RESULT <ac> PASS or FAIL; exit 0 pass, 1 fail, 2 cannot run)
+start: none recorded (the comment-rule trial driver was removed with its plan at 5.0.0; a plan that needs headless proof records its own)
 address: none (no server)
-example data: the driver builds the fixture in a scratch copy for each run
-allowed: headless claude -p --plugin-dir runs of the trial driver, up to 7 per checkpoint, no dollar cap
+example data: none
+allowed: none (no paid runs granted)
 
 ## Open
 

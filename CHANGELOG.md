@@ -10,7 +10,7 @@ A major release. 5.0 changes what "done" means: a plan states its acceptance cri
 
 ### At a glance
 
-- **Scale**: 146 commits in eight pull requests (#34 to #41) from four plans and the `wb-status` prototype: testing guidance (`docs/plans/2026-10-16-testing-guidance/`), the 5.0 consolidation (`docs/plans/2026-11-13-consolidation/`), worktree-shared configuration, and the code comment rule (`docs/plans/2026-12-12-agent-code-comments/`). In `plugin/`: 78 files changed, about 6,100 lines added and 2,300 removed.
+- **Scale**: 146 commits in eight pull requests (#34 to #41) from four plans and the `wb-status` prototype: testing guidance, the 5.0 consolidation, worktree-shared configuration, and the code comment rule. The plan documents were removed from the tree at this release; read them in git at commit `f97feb9` (`git show f97feb9:docs/plans/2026-10-16-testing-guidance/design.md`; also `2026-11-13-consolidation` and `2026-12-12-agent-code-comments`). In `plugin/`: 78 files changed, about 6,100 lines added and 2,300 removed.
 - **7 new agents**: `wb:test-writer`, `wb:prover`, `wb:phase-verifier`, `wb:test-reviewer`, `wb:judge`, `wb:test-auditor`, and `wb:diff-reviewer`.
 - **New commands**: `/wb:review_diff` (wb's first dynamic workflow), `/wb:test-audit`, `/wb:testing-profile`, and `/wb:validate_phase`, which replaces `/wb:validate_execution`.
 - **New skill**: `test-quality`, the one rubric every test writer and reviewer reads.
