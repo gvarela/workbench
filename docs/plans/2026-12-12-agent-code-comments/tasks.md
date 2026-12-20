@@ -3,14 +3,14 @@ project: agent-code-comments
 ticket: null
 created: 2026-12-12
 created_timestamp: 2026-12-12T18:32:59Z
-status: in-progress
-last_updated: 2026-12-13
+status: complete
+last_updated: 2026-12-20
 assignee: gabevarela
 # progress fields below are maintained by /wb:update_status — do not hand-edit
 current_phase: 3
 total_tasks: 11
-completed_tasks: 8
-git_commit: ebd6e12a895591b27ca0e49380459eaeed8c401e
+completed_tasks: 11
+git_commit: 7d8476e071fc781c4ecfa9ed0d6cd72f64b63d81
 git_branch: agent-code-comments
 repository: gvarela/workbench
 depends_on: [research.md, design.md]
@@ -643,6 +643,9 @@ bd blocked    # Show all blocked issues and what blocks them
 - Status updated to in-progress on 2026-12-13: Phase 1 milestone prompts-824x closed after its checkpoint; Phase 2 is next.
 - Phase 1 (2026-12-13): 4 tasks closed (prompts-jscr, prompts-twmj, prompts-2u70, prompts-hdkl), plus two checkpoint test fixes filed and closed outside the plan's 11 (prompts-j5f7, prompts-aq25). Integrity findings: 0 (0 escalated). One verification FAIL (prompts-twmj: the driver printed no RESULT line for ac1, ac5, ac6) was fixed by one fix worker and passed re-verification. Defect checks never ran: .claude/wb/testing.md records no defect test command, so input counterexample cases in check-checks.sh stand in. The checkpoint test review settled one finding 3 of 3 (the ac3 trial could not fail on a verifier that names a comment that was already in the file; fixed with an ac3-only base commit). Worker insight: every harness file is git-ignored, so the integrity script sees nothing; verifiers checked scope by file times against report times. Open follow-ups to do before the Phase 3 paid runs: prompts-m35t, prompts-mcxg.
 - Phase 2 (2026-12-13): 4 tasks closed (prompts-z5nq, prompts-t0mh, prompts-3eez, prompts-b8wy); milestone prompts-ue9u closed on the person's "implement". Integrity findings: 0 (0 escalated). One verification FAIL (prompts-z5nq: the rule doc missed the backing rule, exempted doc comments, and sent history, plan ids and citations to the wrong places) was fixed by one Opus fix worker and passed re-verification. The test-writer link sits in its Inputs list, since the file has no list of rules shared by every mode (prompts-pizc, optional). Full lint fails only in 7 files this plan never touched. Checkpoint prover: ac1 18 of 18 clauses, ac6 4 of 4. Status updated: Phase 3 is next.
+- Status updated to complete on 2026-12-20: all 11 tasks and all 3 phase milestones are closed; the Phase 3 checkpoint closed on the person's "close and update snapshot".
+- Phase 3 (2026-12-13 to 2026-12-20): 3 planned tasks closed (prompts-y8jg, prompts-cnxr, prompts-3upm). The first proof disproved AC-2 (test-writer put criterion and design-section comments in red(AC-1) outer tests); the person chose option 1, which added two plugin fixes (prompts-3rho: test-writer states the comment rule inline; prompts-i5p4: task-verifier judges the task's red(AC-n) lines) and nine harness repairs, all verified (prompts-m35t, prompts-mcxg, prompts-f13y, prompts-jikp, prompts-payw, prompts-fanh, prompts-dnpe, prompts-6ys1, and the fixture's below-half case). Integrity findings: 0 (0 escalated). Verification FAILs: prompts-6ys1 once (the answers file reached the AC-4 inline prompt), fixed in one round; one prompts-payw verification voided because its own Python import rewrote bytecode in the tree, so verifiers now run Python with -B. Re-proof: AC-2 3 of 3 (and 1 of 1 in the AC-5 run, where one plan-id comment was filed as a follow-up), AC-3 1 of 1, AC-4 3 of 3, AC-5 main example proven. Still open and owned by the person: the AC-1 private-evidence comparison, the AC-5 edge check (prompts-1nbz), the AC-6 rewrite-mode check (prompts-3i6o). Harness follow-ups left at P3/P4: prompts-mhxa, prompts-5fab, prompts-tawi, prompts-vnhu, prompts-f78h, prompts-e7mp, prompts-xsl4, prompts-trs8, prompts-aa38, prompts-hmm3.
+- Headless run cost (tasks.md Implementation Discoveries): an AC-2 /wb:implement run that stops after the convert task cost $3.16 to $5.80 and took 4 to 12 minutes; one that builds both tasks cost $9.90 and took about 20 minutes (132 turns). The Phase 3 checkpoint spent 15 paid runs in all: 7 in the first proof, 7 in the re-proof, 1 for AC-5.
 
 ---
 
