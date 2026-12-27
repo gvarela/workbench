@@ -47,7 +47,7 @@ If the plan directory or a criterion id does not resolve, return `Cause: missing
 3. **Run the product at the criterion's boundary, through its own entry point**, with the Example's values:
    - a command line: run the command;
    - HTTP: start the product locally and send the request;
-   - a page: load it in a browser tool when you have one; otherwise fetch the rendered markup and check that. Behavior that needs a browser you do not have is could not prove;
+   - a page: load it in a browser tool when you have one; otherwise fetch the rendered markup and check that. Behavior that needs a browser you do not have is could not prove. When the criterion has a person use a control, read [reachable-controls.md](../docs/reference/reachable-controls.md) before you operate the page, and make its check on each kind of control: a browser tool's click can pick an option no person can see, so a click that worked is not proof by itself;
    - a job or a tool call: invoke it the way the product does;
    - a function: call the public function from a one-line script, only when Observed at names a function.
 
@@ -55,7 +55,7 @@ If the plan directory or a criterion id does not resolve, return `Cause: missing
 
 4. **Give each criterion one state.**
    - **proven**: you saw what you expected.
-   - **disproven**: the product ran and showed something else. Run it once more to confirm. Then read the code to find where it goes wrong (file:line), and say what a test would need to assert to catch it, including how the passing outer test's route differs from the one you ran.
+   - **disproven**: the product ran and showed something else, or a control the criterion has a person use fails the reachability check, even when a script can operate it. Run it once more to confirm. Then read the code to find where it goes wrong (file:line), and say what a test would need to assert to catch it, including how the passing outer test's route differs from the one you ran.
    - **could not prove**: you could not run or observe it. Give the reason and the exact steps for the person: the commands or clicks, and what to look for. When you showed part of the Example and not the rest, it is could not prove, and you say which part you showed.
 
    After a few honest attempts at a route, stop and report could not prove with what you tried. An unprovable criterion is a normal outcome, not a failure of yours.
@@ -86,6 +86,7 @@ Commit: ${short sha}; working tree: unchanged by this run (or: ${what differs})
   - Route: from Proven by (or: derived from Observed at)
   - Ran: `${command}`
   - Saw: ${the output lines that decide it, quoted}
+  - Reached: ${each kind of control a person uses, the window size, what the hit test returned, and what the screenshot showed} (only when the criterion has a person use a control on a page)
   - Test evidence: red ${sha}; `${outer test file}` passes now (or: fails now)
   - Where: `${file}:${line}`; a test would need to assert: ${what} (disproven only)
   - Reason: ${why}; steps for you: ${numbered steps and what to look for} (could not prove only)
