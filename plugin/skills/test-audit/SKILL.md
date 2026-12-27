@@ -101,9 +101,9 @@ Files an auditor lists under Not Run go to the report's Not checked section, or 
 
 ## Step 6: Suite-level checks
 
-Run the runtime checks in step 3 of test-quality/reference.md's Method: one seeded random-order run, repeats on suspect tests only, a slow-test report, a factory or setup-cost profile, and per-test coverage; and a mutation tool only when the conventions source declares its command. Run each only when all of these hold, and otherwise report it as "not run" with the reason:
+Run the runtime checks in step 3 of test-quality/reference.md's Method: one seeded random-order run, repeats on suspect tests only, a slow-test report, a factory or setup-cost profile, and per-test coverage; and a mutation tool only when the testing profile's Mutation section gives its command, run as Route 2 of "Planted defects" in [non-interactive-shell.md](../../docs/reference/non-interactive-shell.md) says. Run each only when all of these hold, and otherwise report it as "not run" with the reason:
 
-- the conventions source gives its command, or detection found it in the repository's configuration;
+- the conventions source gives its command, or detection found it in the repository's configuration (a mutation tool: the testing profile only);
 - the services the suite needs are running and reachable;
 - it can run without changing the audited repository or shared data. Test runs write caches, logs, and coverage files, and some suites reset a database or flush Redis on start. Read the test helpers to see what the suite does on start. Run it only from a disposable export of the commit outside the repository (for example `git archive HEAD | tar -x -C <temporary directory>`, with its removal registered by a `trap` before the export so a failed step still cleans up; see [non-interactive-shell.md](../../docs/reference/non-interactive-shell.md)), never in the repository or in a git worktree of it (the disposable worktree that test-quality/reference.md names is for plan reviews; here a worktree would change `git worktree list` and write to the repository's `.git`), and only when its setup touches no shared service the user relies on. When you cannot establish this, report the check as not run and name what would make it safe.
 
