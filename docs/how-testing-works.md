@@ -195,7 +195,7 @@ flowchart LR
     J --> G
 ```
 
-- **`wb:prover`** works from the criterion, states what it expects before reading the implementation, and uses the product's own entry point: the command, the request, the page. Each criterion and manual check comes back proven, disproven, or could not prove, with the commands and output. Running the criterion's test is not this step. Where the tests stub an outside service, it lists what that service was assumed to accept.
+- **`wb:prover`** works from the criterion, states what it expects before reading the implementation, and uses the product's own entry point: the command, the request, the page. Each criterion and manual check comes back proven, disproven, or could not prove, with the commands and output. Running the criterion's test is not this step. On a page, it checks that a person could reach each kind of control the criterion uses, because a browser tool can click an option that is clipped out of sight. Where the tests stub an outside service, it lists what that service was assumed to accept.
 - **`wb:test-reviewer`** reviews the phase's tests against the shared rubric, with the criteria, red commits, and ledgers in hand. It plants defects only where no ledger covers them and edits nothing.
 - **`wb:phase-verifier`** reports planned changes missing from the diff, changes no task covers, earlier phases' tests changed again, and progress toward each Intent statement.
 
@@ -276,6 +276,7 @@ These are proportions from mixed Rails and Python work on alphas that changed du
 - **Without a defect runner**, protection is judged by reading, and a not-built red has only the worker's note to show its assertion can fail.
 - **The evidence is narrow.** Blind trials used seeded test-integrity defects on a small fixture. They show the verifier catches those; they do not measure how often it misses a subtle production bug in a large change.
 - **A stub hides an assumption.** The prover lists what a stubbed service was assumed to accept, but only a live call, which the testing profile must grant, shows the real service agrees.
+- **A headless browser is not a device.** Reachability is checked in the browser the agents have, at the window sizes the plan names. An on-screen keyboard, a touch gesture, or another browser's layout can still differ, so those stay with you.
 - **The gates check what a criterion names.** A case nobody wrote down is checked by nothing here. Design's "what the examples leave out" step and `/wb:review_diff` exist for that.
 
 ## Where each piece lives

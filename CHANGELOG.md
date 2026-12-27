@@ -6,6 +6,7 @@ All notable changes to the wb plugin. Versions are release cuts — installers r
 
 ### Changed
 
+- **A control counts only when a person can reach it.** Browser tools scroll a clipped element into view before they click it, so a script could pick from a menu that was never drawn on screen, and the criterion came back proven. `wb:prover` now hit tests each kind of control a criterion has a person use, operates it with the pointer, looks at a screenshot with it open, and reports what it found on a new `Reached` line; a control only a script can operate makes the criterion disproven. The `test-quality` rubric asks browser tests for the same hit test, and `wb:task-verifier` plants a hidden control against them. The check is stated once, in the new `docs/reference/reachable-controls.md`.
 - **Any mutation tool works, without a wb release**: the fixed list (mutmut, Stryker, PIT, cargo-mutants, mutant, gremlins) is gone. The Mutation section of `.claude/wb/testing.md` now describes the tool: its command with `{files}`, `{tests}`, and `{since}` slots, the environment variables it needs, how to read its results, what it writes, and its limits. `/wb:testing-profile` drafts these and you confirm them. A repository script can be the command. A profile with only `advisory` and a command still works.
 - **The command comes only from the testing profile**, never from a plan's research, because only the profile is confirmed by a person.
 - **Mutation results are read, not inferred from the exit code**: code no test ran against is reported apart from survivors.
