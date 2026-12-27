@@ -112,7 +112,7 @@ One row per stage. "Did enough" names the evidence the stage leaves behind; `/wb
 | `create_product_research` | the product question, or confirmation of the one derived from the Goal | — | — | research.md in product language answering the question with user-visible behaviors and Intent Coverage |
 | `test-audit` | the scope: a plan directory, a path, or nothing for the whole repository; optionally a depth (tests per area, or `full`; given alone, the audit covers the whole repository) | which findings to act on; on a large repository, whether to narrow the scope or depth or widen it to `full` | on a large repository, the scope, planned auditor spawns, and cost class, before any spawn; the findings, by spot-check | a report with the conventions source, the tests triaged out and how to expand, a verdict and evidence type on every finding, suite-level checks run or "not run" with a reason, and the statement that hollow reds and post-red edits cannot be checked cold; the audited repository is unchanged |
 | `review_diff` (a workflow, not a stage) | optionally `base=`, `head=`, `plan=` (to sort findings by criterion), and `verify=` (how many findings to verify, 4 by default) | which confirmed findings to fix, accept, or file | the launch, which Claude Code asks you to confirm | a report of confirmed findings, findings that depend on something outside the repository, findings raised and not confirmed, and findings not verified; nothing in the repository changed |
-| `testing-profile` | whether you control the repository's tooling, an answer for each gap, and edits to the drafted profile | the team's Choices, Planned and Open items, and mutation level | the draft, before anything is written | `.claude/wb/testing.md` exists with the research headings plus Choices and Mutation, and Planned and Open when gaps produced them; one beads issue per adopted gap; nothing else changed |
+| `testing-profile` | whether you control the repository's tooling, an answer for each gap, and edits to the drafted profile | the team's Choices, Planned and Open items, and how to run the mutation tool, if any | the draft, before anything is written | `.claude/wb/testing.md` exists with the research headings plus Choices and Mutation, and Planned and Open when gaps produced them; one beads issue per adopted gap; nothing else changed |
 
 ## Beads Integration
 
@@ -244,7 +244,7 @@ Reviews a branch cold before its pull request, outside the stage chain. It is a 
 
 ### `/wb:testing-profile`
 
-Drafts `.claude/wb/testing.md` from the detected stack, adding Choices and a Mutation level (`off` or `advisory`). Compares the stack with the tooling the testing agents rely on and asks, for each gap, whether to adopt it (recorded as planned, with a beads issue filed after you confirm), record it as a choice, or decide later; if you do not control the repository's tooling, it offers only the last two. Writes only after you confirm; installs nothing.
+Drafts `.claude/wb/testing.md` from the detected stack, adding Choices and a Mutation section (`off`, or how to run the repository's mutation tool and read its results). Compares the stack with the tooling the testing agents rely on and asks, for each gap, whether to adopt it (recorded as planned, with a beads issue filed after you confirm), record it as a choice, or decide later; if you do not control the repository's tooling, it offers only the last two. Writes only after you confirm; installs nothing.
 
 ### `/wb:validate_project [directory]`
 

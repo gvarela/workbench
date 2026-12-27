@@ -12,7 +12,7 @@ An outer test is the plan's check of its criterion, committed red before the cod
 2. Nothing the red-commit version caught is lost, shown one of three ways:
    - **mechanical**: the integrity script proves the change is an import re-sort, whitespace, lint directive comments only in a Python or Ruby file, added after code or changed in place with no line added or removed (`# rubocop:disable ...`, `# noqa`), or the leading comment block only (its kinds `reorder`, `whitespace`, `lint-directive`, or `comment-header`), none of which a test runner reads;
    - **name only**: only identifier references in code positions changed, for a rename design.md states. An occurrence in a string, selector, route, snapshot, expected value, assertion message, or user-facing copy is not name only;
-   - **differential**: every case the red-commit version caught is still caught, run on `wb-plant-defect` or a recognized mutation tool that runs both versions.
+   - **differential**: every case the red-commit version caught is still caught, run on `wb-plant-defect`.
 3. Every added assertion checks what the criterion's statement or one of its examples already states.
 
 When all three hold, the change lands without asking the person: they approved the criterion, and the proof shows the test still checks it at least as well. When any does not hold, the person decides (below). You never weigh the proof yourself; you read it from the verifier's report.
@@ -52,7 +52,7 @@ A formatter reflow inside an ordinary task needs no rewrite task: when that task
 
 The change does not land. What was not shown decides who acts:
 
-- **The differential could not run** (no defect runner and no recognized mutation tool): the person decides, because nobody can show what the rewrite kept. Say so, with the install hint the verifier's Defect checks line gives.
+- **The differential could not run** (no `wb-plant-defect`; a mutation tool cannot stand in, because it has no way to run the original test): the person decides, because nobody can show what the rewrite kept. Say so, and that installing the wb-defects plugin lets it run.
 - **A case the original caught is lost**: give the test-writer one more attempt with the verifier's class fix. If cases are still lost, the person decides whether to accept them, by a reply that names them (`not claimed: <cases>`), which you record on the task; accepting lost coverage is theirs, never yours or the judge's.
 - **An added check goes beyond the criterion**, or the criterion's text would have to change: that changes what the criterion means, so it goes to the person as a design question.
 

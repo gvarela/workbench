@@ -151,7 +151,7 @@ Every failure cites a file and line and carries proof. The verifier also says wh
 The verifier, the test reviewer, and the test-writer take the first route that can run:
 
 1. **`wb-plant-defect`**, from the optional `wb-defects` plugin. It plants one defect per call in a disposable copy and runs only the guarding test file.
-2. **The repository's own mutation tool**, when `.claude/wb/testing.md` names a recognized one with its exact command.
+2. **The repository's own mutation tool**, any tool, when the Mutation section of `.claude/wb/testing.md` gives its command and how to read its results. A rewrite's differential still needs `wb-plant-defect`.
 3. **Not Run.** The check is reported as not run, with the reason, and protection is judged by reading. Reports show "N run, M survived, K not run", so a check that could not run is visible.
 
 Every planted defect is recorded in a **defect ledger** on the task: the test, the target, both file hashes, what was broken, and the outcome. The checkpoint's test review skips a defect the ledger already shows on unchanged code.
@@ -234,7 +234,7 @@ A finding gets a verdict of Remove, Rewrite, or Consolidate, and a hard verdict 
 ## Your repository's conventions
 
 - **Research** records the repository's Testing Conventions as facts: frameworks, commands, the harness that exists at each boundary, seams, skip markers, and installed tooling.
-- **`/wb:testing-profile`** drafts `.claude/wb/testing.md`, written only when you confirm. It holds the same conventions plus your team's Choices (for example "no browser tests", or "stub the model at the call"), a mutation level, how to run the defect sandbox, and a Proof section telling the prover how to start the product and which side effects are allowed.
+- **`/wb:testing-profile`** drafts `.claude/wb/testing.md`, written only when you confirm. It holds the same conventions plus your team's Choices (for example "no browser tests", or "stub the model at the call"), how to run the mutation tool if there is one, how to run the defect sandbox, and a Proof section telling the prover how to start the product and which side effects are allowed.
 - **A Choice bounds the findings.** A reviewer leaves out a finding that only repeats an absence a Choice records. A Choice never clears a deterministic failure.
 - **When a written rule and the existing tests disagree**, the rule wins for a new test and the old tests are left alone. See "Conflicting guidance" in the plugin's rules reference.
 

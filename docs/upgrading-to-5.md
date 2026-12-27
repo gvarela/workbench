@@ -149,5 +149,5 @@ Parts of wb 5 have been run on fixtures and not yet on real work, or not at all.
 
 - **A checkpoint will not let you continue**: answer each numbered item by name. The report says which reply it expects.
 - **"plan predates 5.0.0"**: expected for an older plan; see [Plans already in flight](#plans-already-in-flight).
-- **Defect checks say Not Run**: install `wb-defects`, or name a recognized mutation tool in `.claude/wb/testing.md`.
+- **Defect checks say Not Run**: install `wb-defects`, or describe the repository's mutation tool in `.claude/wb/testing.md`.
 - **A session behaves like wb 4**: it loaded its skills before the update. Start a new session.

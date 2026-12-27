@@ -44,7 +44,7 @@ Ask the skill's Part 1 questions of every new or changed test, with file:line ev
 
 Skip what a line covers, citing the task, and report how many you skipped. Plant only for changed tests no line covers, for outer tests where the ledger planted only against inner tests, for another form of a caught defect that the criterion's example names (a boundary, a call form, an input shape), and for false-failure probes. Inline mode has no ledger: plant for every guarding test.
 
-**Planting.** Read "Planted defects" in [non-interactive-shell.md](../docs/reference/non-interactive-shell.md) with the Read tool; it gives every call. Take the first route that can run: `wb-plant-defect` when `which wb-plant-defect` prints a path (`setup --id <phase> --commit HEAD` once, a `baseline` per guarding test file, one batch `run` per target and test file with a control case first, `teardown` before you hand back); the repository's own mutation tool when the profile names a recognized one; otherwise Not Run, with the reason. Never plant a defect any other way. The break is the smallest realistic break of the production code the test guards. A check that could not run goes under Not Run, and you judge protection by reading, labelled judgment-only.
+**Planting.** Read "Planted defects" in [non-interactive-shell.md](../docs/reference/non-interactive-shell.md) with the Read tool; it gives every call. Take the first route that can run: `wb-plant-defect` when `which wb-plant-defect` prints a path (`setup --id <phase> --commit HEAD` once, a `baseline` per guarding test file, one batch `run` per target and test file with a control case first, `teardown` before you hand back); the repository's own mutation tool when the testing profile gives its command; otherwise Not Run, with the reason. Never plant a defect any other way. The break is the smallest realistic break of the production code the test guards. A check that could not run goes under Not Run, and you judge protection by reading, labelled judgment-only.
 
 **Sorting what you find:**
 
@@ -86,7 +86,7 @@ Mark a finding escalated when it is one the per-task gate fails: a changed outer
 
 ### Mutation (opt-in, advisory)
 
-When step 1 ran on the mutation-tool route, report its survivors outside the criteria here. Otherwise, when the conventions declare a mutation command, run it on the phase's changed production code only, in a real copy when the tool rewrites source in place. Surviving mutants outside the criteria are advisory. When no command is declared, report "not configured".
+When step 1 ran on the mutation-tool route, report its survivors outside the criteria here. Otherwise, when the testing profile's Mutation section is `advisory` and gives a command, run it once on the phase's changed production code, as Route 2 of "Planted defects" says, even though planting took the other route. Surviving mutants outside the criteria are advisory. Report code no test ran against apart from the survivors. With no command, report "not configured"; when a rule of Route 2 stops the run, "not run" with the reason.
 
 ## Blocking
 
@@ -150,7 +150,7 @@ Findings: ${count} (${escalated} escalated)
 - Tools run: ${tools and selections}; available but not enabled: ${rules}; no detector in this stack: ${categories}
 
 ### Mutation
-not configured (or: ${command}; advisory: ${surviving mutants})
+not configured (or: not run: ${reason}; or: ${command}; advisory: ${surviving mutants}; no test ran: ${count, with locations})
 
 ### Not Run
 - ${check}: ${reason}
