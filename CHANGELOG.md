@@ -4,6 +4,17 @@ All notable changes to the wb plugin. Versions are release cuts — installers r
 
 ## [Unreleased]
 
+### Changed
+
+- **Any mutation tool works, without a wb release**: the fixed list (mutmut, Stryker, PIT, cargo-mutants, mutant, gremlins) is gone. The Mutation section of `.claude/wb/testing.md` now describes the tool: its command with `{files}`, `{tests}`, and `{since}` slots, the environment variables it needs, how to read its results, what it writes, and its limits. `/wb:testing-profile` drafts these and you confirm them. A repository script can be the command. A profile with only `advisory` and a command still works.
+- **The command comes only from the testing profile**, never from a plan's research, because only the profile is confirmed by a person.
+- **Mutation results are read, not inferred from the exit code**: code no test ran against is reported apart from survivors.
+- **A mutation tool runs only when every path it writes is gitignored**, and never when it edits source files in place. Before, only mutmut had a rule about what it writes, and the test reviewer could run an in-place tool in a copy.
+
+### Fixed
+
+- The docs disagreed on whether a mutation tool can run a rewrite's differential. It cannot, because it has no way to run the original test: the differential needs `wb-plant-defect`.
+
 ## [5.0.0] — 2026-12-20
 
 A major release. 5.0 changes what "done" means: a plan states its acceptance criteria before any code is written, a separate agent writes every test, and each phase is proven by running the product before you are asked to accept it. Around that, design asks better questions, runs stop less often and ask clearer ones, and the core instructions are a third of their old size. To stay on 4.0, see "Staying on 4.0" in the README; to move, read [docs/upgrading-to-5.md](docs/upgrading-to-5.md).

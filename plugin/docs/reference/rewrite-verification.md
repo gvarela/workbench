@@ -21,7 +21,7 @@ The task's rewrite line gives the reason, and the reason gives the proof to look
   4. Plant one defect per case, plus one for the gap the rewrite closes, and run both versions against each in the one copy: the rewrite as it stands, and the original through `--test-file <outer test file>=@<red commit>` on the same `run`, after a `baseline` with it. A control case comes first in each batch.
   5. The rewrite must fail on every one. The original is expected to pass on the gap's defect. Compare your results with the differential in the test-writer's report and note any defect it left out.
 
-  The differential needs `wb-plant-defect` or a recognized mutation tool that runs both versions. Without one it cannot run: **not proven**, with the reason "no defect runner". Do not judge a differential by reading.
+  The differential needs `wb-plant-defect`, because a mutation tool cannot run the original version of the test. Without it the differential cannot run: **not proven**, with the reason "no defect runner". Do not judge a differential by reading.
 
 ## 3. No added assertion goes beyond the criterion
 

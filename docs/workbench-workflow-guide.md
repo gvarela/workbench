@@ -412,7 +412,7 @@ tasks.md: not-started → in-progress → complete
 Three commands sit outside the stage chain:
 
 - `/wb:test-audit [scope] [N | full]` audits an existing suite cold. It triages tests by suspicion, states the scope, planned `wb:test-auditor` spawns, and a cost class (confirming first on a large repository), then writes a report of proposed Remove, Rewrite, and Consolidate verdicts with evidence. It never edits tests.
-- `/wb:testing-profile` drafts `.claude/wb/testing.md` (conventions, team Choices, Mutation level), recommends gaps against the tooling the testing agents rely on, and writes only after you confirm. Research cites the file as a baseline.
+- `/wb:testing-profile` drafts `.claude/wb/testing.md` (conventions, team Choices, Mutation), recommends gaps against the tooling the testing agents rely on, and writes only after you confirm. Research cites the file as a baseline.
 - `/wb:review_diff [base=<ref>] [plan=<dir>]` reviews a branch cold before its pull request, for what no acceptance criterion names: input nobody showed, a failure partway, other callers of what changed, values and lists that no longer agree. It is a dynamic workflow of about nine agents: four reviewers who are not given the plan, a merge of findings with one root cause, and a skeptic for each. It edits nothing and returns confirmed findings, ones that depend on something outside the repository, and ones raised but not confirmed.
 
 ### Handoff (Multi-Session)

@@ -34,10 +34,10 @@ Where heredocs are allowed, the quoted-heredoc form (`-f /dev/stdin <<'WB_REPORT
 A planted defect is a small break in the code a test guards, made in a disposable copy, to show the test fails on it. It must never touch the user's working tree, which holds their work. There are two routes and a fallback, tried in this order; take the first that can run, and name it in your report's Defect checks line (`wb-plant-defect`, `mutation tool`, or `not run`):
 
 1. **wb-plant-defect**, when `which wb-plant-defect` (one Bash call, once per agent run) prints a path; only then call the runner, whose calls the `Bash(wb-plant-defect *)` rule covers. Do not probe with the runner itself: with the plugin absent, no rule covers that call, so it would prompt the person on every spawn. It comes from the optional `wb-defects` plugin, which puts it on the Bash tool's PATH while that plugin is enabled. If `which` prints nothing, is refused, or fails, the runner is absent: that is a lookup, not a check the person refused, so go to route 2.
-2. **The repository's own mutation tool**, only when it is recognized, as route 2 below defines.
+2. **The repository's own mutation tool**, only when the testing profile gives its command, as route 2 below defines.
 3. **Not run**, with the reason.
 
-A route that is absent, or that reports it cannot run here (`strategy: none`, a refusal in `errors`, a mutation tool that will not start), passes to the next. A denied defect call (not the probe) does not: the checks it was for are not run, with the denied command as the reason, because trying another form of a call the person refused works around their decision. When neither route applies, the reason is one line: "no defect runner: install the wb-defects plugin or configure a recognized mutation tool in .claude/wb/testing.md".
+A route that is absent, or that reports it cannot run here (`strategy: none`, a refusal in `errors`, a mutation tool that will not start), passes to the next. A denied defect call (not the probe) does not: the checks it was for are not run, with the denied command as the reason, because trying another form of a call the person refused works around their decision. When neither route applies, the reason is one line: "no defect runner: install the wb-defects plugin or describe a mutation tool in .claude/wb/testing.md".
 
 ### On every route
 
@@ -80,18 +80,28 @@ wb-plant-defect teardown --id <id>                        # always, even after a
 
 ### Route 2: the repository's mutation tool
 
-This route runs only when both hold:
+Any mutation tool can take this route. What makes a command safe to run is that a person confirmed it, so this route runs only when the `## Mutation` section of the testing profile (the file `wb-config path testing` prints) says `advisory` and names a command. Research's Testing Conventions may mention a tool, but nobody confirmed that as a command to run, so it never supplies one.
 
-- the Mutation section of `.claude/wb/testing.md`, at the path `wb-config path testing` prints (or, without that file, research's Testing Conventions) names the tool and its command;
-- the command's executable is one of these, run as written here: mutmut (`mutmut run`, or `python -m mutmut run`); Stryker (`node_modules/.bin/stryker run`, or `npx stryker run` only when `node_modules/.bin/stryker` exists in the repository, so nothing is fetched); PIT, through the repository's existing Maven or Gradle plugin (`mvn pitest:mutationCoverage`, `gradle pitest`, or the repository's wrapper for either); cargo-mutants (`cargo mutants`); mutant (`bundle exec mutant run`); gremlins (`gremlins unleash`).
+The section holds `key: value` lines, drafted and confirmed through `/wb:testing-profile`:
 
-Anything else is not run, with the reason above: an unrecognized tool, a wrapper script, a make target, or a shell command (a pipe, `&&`, `sh -c`, `bash`, `env`). Never install or fetch a tool, and never let one fetch itself.
+- `level`: `off` or `advisory`.
+- `command`: the exact command. A slot stands as a whole argument or as `--name={slot}`: `{files}` is the changed production files (the task's for a verifier, the phase's for a reviewer) of the kinds the tool can mutate, one argument each; `{tests}` is the guarding test files, one argument each; `{since}` is the starting commit (the task's or the phase's), for a tool that can limit itself to changed lines.
+- `env`: `NAME=value` variables the run needs, one per line.
+- `results`: where the results are (printed, or a file), which statuses mean killed, survived, and no test ran, and what the exit code means.
+- `writes`: every path the tool creates in the repository, temporary files included, or `none`.
+- `limits`: what a run must not exceed or overlap, such as one worker because the specs share a Redis database.
 
-- **mutmut writes `mutants/` in the working tree**: run it only when `.gitignore` lists `mutants/`; otherwise the run is not run, with that reason, so it never lands in the task's diff.
-- **Scope**: use the tool's own options to limit the run to the changed production files (the task's for a verifier, the phase's for a reviewer) and the guarding test files, with a Bash `timeout` as the time budget (`timeout: 600000` at most). A run that passes the budget is not run, with that reason.
+A profile may hold only `advisory` and a command, as profiles written before these keys do. Run it, and take what is missing from the tool's own output; where the output does not settle a point below, the check is not run, with the missing key as the reason.
+
+- **Run the command as written**: fill the slots and change nothing else, except that a command with no slot may take the tool's own options that narrow the run to the changed files and guarding tests. Give paths repository-relative, and never one that starts with `-`. Put the `env` variables before the command in the same Bash call (`NAME=value <command>`), and leave out, with a note, any that sets `PATH`, `HOME`, `SHELL`, or `IFS`, or that loads code into a shell, interpreter, or linker (`BASH_ENV`, `RUBYOPT`, `NODE_OPTIONS`, `PYTHONPATH`, `LD_*`, `DYLD_*`).
+- **What is refused**: a pipe, `&&`, `;`, a redirection, or a substitution in the command; a shell or `env` as its program (`sh -c`, `bash`); and inline code (`python -c`, `ruby -e`). Each hides what runs from the permission prompt. A script in the repository, such as `bin/mutate {files}`, is allowed when the profile names it, so people and agents can share one command.
+- **Never install or fetch a tool**, and never let one fetch itself: a package launcher (`npx`, `bundle exec`, `uv run`) only when the tool is already installed in the repository.
+- **Writes**: run it only when `git check-ignore` accepts every path under `writes` (for a pattern, one sample path that matches it), so nothing lands in the task's diff; otherwise the check is not run, with that reason. A tool that edits a source file in place, even one that restores it, is not run: a stopped run would leave the break in the user's work. Compare `git status --short` before and after the run, and report a path that is new or changed; do not delete it.
+- **Time**: the Bash `timeout` is the budget (`timeout: 600000` at most). A run that passes it is not run, with that reason.
 - **Say what ran**: report the exact resolved command. It runs the repository's code and build with the user's privileges, under Claude Code's normal permission prompts; wb recommends no allow rule for it.
+- **Read the results, not the exit code**: some tools exit 0 with survivors and others exit 1 on any survivor. A mutant no test ran against (uncovered, or a source with no matching test) is not a survivor: count it apart, as code the selected tests do not reach, because the tool may only have failed to match the test. A mutant that timed out or errored is not run.
 - **Triage the survivors** against the criteria the task or phase cites: only a survivor that changes a criterion's behaviour counts as a defect the test survives. An equivalent mutant (one no test could tell apart) or one outside the criteria's behaviour is a note, not a finding.
-- **The control**: the tool's own baseline run must pass, and at least one mutant against each pair must be killed; without a kill against a pair, its survivors are not run, "control not established".
+- **The control**: the tool must show that the unmutated code passes, in a baseline run or per subject, and at least one mutant against each pair must be killed; without a kill against a pair, its survivors are not run, "control not established".
 - **No repeats**: for a module unchanged since the tool last ran on it, read the cached or incremental results the tool keeps, or the results an earlier ledger cites, instead of running it again.
 - **Another version of a test** has no form on this route: a check that needs one (a rewrite's differential, a class fix's check) needs route 1, and without it is not run, with that reason.
 
