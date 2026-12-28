@@ -12,7 +12,7 @@ How changes reach installers, and the process that keeps that deliberate. Contex
 
 Two facts shape everything else (verified 2026-06-11):
 
-1. **A session without `--plugin-dir` serves the installed cache.** Working-tree changes are invisible to it, including to its `/reload-skills`. If edits "aren't taking effect," check the flag before suspecting the version.
+1. **A session without `--plugin-dir` serves the installed cache.** Working-tree changes are invisible to it, including to its `/reload-skills`. If edits "aren't taking effect," check the flag before suspecting the version. A marketplace added from a local folder is the exception: Claude Code reads that folder live, while `installed_plugins.json` and the cache keep naming the version last installed, and work on `dev` carries the last release's number. The session's first wb line says which copy it runs, with its commit (`wb 5.0.0, running from <folder> (git <sha>)`).
 2. **`main` is effectively the install channel even between bumps.** Existing installers only receive bumped versions, but a *fresh* `claude plugin install` copies whatever `main` currently holds under the current version label. Therefore: **main must always be releasable, so `main` moves only when a release is cut** (a `dev` → `main` PR that carries the version bump). All other work lands on `dev`.
 
 ## Semver for a prompt library

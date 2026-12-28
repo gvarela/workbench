@@ -39,6 +39,25 @@ Long form: /wb:help. Replace this text for a repository with .claude/wb/PRIME.md
 ORIENTATION
 }
 
+# Which copy of wb this session runs. Claude Code can load the plugin straight from a
+# folder while its install record names an older copy, so the hook reports its own.
+running_copy() {
+  local root manifest version state commit
+  root="$(cd "${0%/*}/.." && pwd -P)" || return 0
+  manifest="$(cat "$root/.claude-plugin/plugin.json" 2>/dev/null)"
+  [[ $manifest =~ \"version\":[[:space:]]*\"([^\"]+)\" ]] || return 0
+  version="${BASH_REMATCH[1]}"
+  # Only when git tracks the plugin itself: an installed copy may sit inside some
+  # other repository, such as a home folder kept in git.
+  if git -C "$root" ls-files --error-unmatch .claude-plugin/plugin.json >/dev/null 2>&1; then
+    state="$(git --no-optional-locks -C "$root" status --porcelain=v2 --branch -- . 2>/dev/null)"
+    [[ $state =~ branch\.oid\ ([0-9a-f]{7}) ]] && commit="${BASH_REMATCH[1]}"
+    # Every line that is not a "#" header is a changed file.
+    [[ -n $commit && $'\n'$state =~ $'\n'[^#] ]] && commit="$commit, with uncommitted changes"
+  fi
+  echo "wb $version, running from $root${commit:+ (git $commit)}"
+}
+
 if [ "$1" = "--export" ]; then
   orientation
   echo "Active plans in this repository: <scanned at session start>"
@@ -85,6 +104,7 @@ while read -r name path; do
 done <<EOF_WB
 $("$(dirname "$0")/../scripts/wb-config" list 2>/dev/null)
 EOF_WB
+running_copy
 if [ -n "$prime" ]; then
   cat "$prime"
 else

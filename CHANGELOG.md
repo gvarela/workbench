@@ -4,6 +4,10 @@ All notable changes to the wb plugin. Versions are release cuts — installers r
 
 ## [Unreleased]
 
+### Added
+
+- **A session says which copy of wb it runs.** The session-start text begins with the version and folder, plus the commit and any uncommitted changes when wb runs from a git checkout: `wb 5.0.0, running from <folder> (git <sha>)`. The version alone could not tell two unreleased builds apart, and with a marketplace added from a local folder Claude Code's install record can name an older version than the one running.
+
 ### Changed
 
 - **A control counts only when a person can reach it.** Browser tools scroll a clipped element into view before they click it, so a script could pick from a menu that was never drawn on screen, and the criterion came back proven. `wb:prover` now hit tests each kind of control a criterion has a person use, operates it with the pointer, looks at a screenshot with it open, and reports what it found on a new `Reached` line; a control only a script can operate makes the criterion disproven. The `test-quality` rubric asks browser tests for the same hit test, and `wb:task-verifier` plants a hidden control against them. The check is stated once, in the new `docs/reference/reachable-controls.md`.
