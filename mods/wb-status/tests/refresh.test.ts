@@ -1,11 +1,16 @@
 import { describe, expect, mock, test } from 'claude-code/testing'
 
+import { sharedName } from '../hooks/beads.mjs'
+
 // When the band reads beads: only when the Dolt manifest's content moved.
 const ROOT = '/repo'
 const PLAN = `${ROOT}/docs/plans/2026-01-01-demo`
 const DATABASE = `${ROOT}/.beads/embeddeddolt`
 const MANIFEST = `${DATABASE}/demo/.dolt/noms/manifest`
 const MINUTE = 60 * 1000
+const SHARED = '/home/u/.claude/wb-status/beads'
+const OPEN = ['--status', 'open,in_progress,blocked']
+const CHILDREN = ['--all', '--parent', 'ex-epic']
 
 const TASKS_MD = `---
 project: demo-plan
@@ -19,16 +24,24 @@ beads_tasks:
 ---
 `
 
-type World = { manifest: string | null; title: string; commits: string; bdLists: number; questions: string[][]; closed: string[]; bdWheres: number; databasePath: string; onList?: () => void; fails?: boolean }
+type World = { manifest: string | null; title: string; commits: string; bdLists: number; questions: string[][]; closed: string[]; bdWheres: number; databasePath: string; onList?: () => void; shared: Map<string, string>; writes: string[]; canWrite: boolean }
 
 /** The engine over one pinned plan: bd and git answer from the returned world, which also counts the bd calls. */
 function stage(on: any) {
-  const world: World = { manifest: 'root-1', title: 'First title', commits: '', bdLists: 0, questions: [], closed: [], bdWheres: 0, databasePath: DATABASE }
+  const world: World = { manifest: 'root-1', title: 'First title', commits: '', bdLists: 0, questions: [], closed: [], bdWheres: 0, databasePath: DATABASE, shared: new Map(), writes: [], canWrite: true }
   const files: Record<string, () => string | null> = {
     [`${PLAN}/tasks.md`]: () => TASKS_MD,
     [`${PLAN}/design.md`]: () => '## Acceptance Criteria\n\n- **AC-1 It works**\n  - Given a thing\n',
     [MANIFEST]: () => world.manifest,
   }
+  mock.env(on, { HOME: '/home/u' })
+  on('session.id', () => ({ value: 'sess-1' }))
+  on('fs.write', ($: unknown, e: { path: string; text: string }) => {
+    if (!world.canWrite) return { deny: 'read-only' }
+    world.writes.push(e.path)
+    world.shared.set(e.path, e.text)
+    return { value: undefined }
+  })
   const clock = mock.clock(on, { now: Date.UTC(2026, 9, 22, 14, 5) })
   on('session.root', () => ({ value: ROOT }))
   on('session.cwd', () => ({ value: ROOT }))
@@ -36,12 +49,13 @@ function stage(on: any) {
   on('session.messages', () => ({ value: [] }))
   on('command.register', () => ({ value: undefined }))
   on('session.start', ($: unknown, e: { cwd: string }) => ({ cwd: e.cwd }))
+  on('prompt.submit', ($: unknown, e: { text: string }) => ({ text: e.text }))
   on('tool.call', { tool: 'Bash' }, () => ({ result: {}, text: '' }))
   on('ui.open', () => ({ value: { isPlaced: true } }))
   on('ui.render', { component: 'AbovePrompt' }, ($: any, e: any) => $.ui.resolve(e).Text({ children: [' '] }))
-  on('fs.exists', ($: unknown, e: { path: string }) => ({ value: (files[e.path]?.() ?? null) !== null || Object.keys(files).some(file => file.startsWith(`${e.path}/`)) }))
+  on('fs.exists', ($: unknown, e: { path: string }) => ({ value: world.shared.has(e.path) || (files[e.path]?.() ?? null) !== null || Object.keys(files).some(file => file.startsWith(`${e.path}/`)) }))
   on('fs.read', ($: unknown, e: { path: string }) => {
-    const text = files[e.path]?.() ?? null
+    const text = world.shared.get(e.path) ?? files[e.path]?.() ?? null
     return text === null ? { deny: 'no such file' } : { value: text }
   })
   on('fs.list', ($: unknown, e: { path: string }) => {
@@ -50,6 +64,12 @@ function stage(on: any) {
   })
   on('process.run', ($: unknown, e: { argv: readonly string[] }) => {
     const ok = (stdout: string) => ({ value: { exitCode: 0, stdout, stderr: '' } })
+    if (e.argv[0] === 'sh') {
+      const [from, to] = e.argv.slice(-2)
+      world.shared.set(to, world.shared.get(from)!)
+      world.shared.delete(from)
+      return ok('')
+    }
     if (e.argv[0] === 'git' && e.argv.includes('log')) return ok(world.commits)
     if (e.argv[0] === 'git') return { value: { exitCode: 128, stdout: '', stderr: '' } }
     if (e.argv[1] === 'where') {
@@ -60,7 +80,6 @@ function stage(on: any) {
     world.bdLists += 1
     const question = e.argv.slice(e.argv.indexOf('--readonly') + 1)
     world.questions.push(question)
-    if (world.fails) return { value: { exitCode: 1, stdout: '', stderr: 'locked' } }
     const all = [
       { id: 'ex-epic', title: 'Epic', issue_type: 'epic' },
       { id: 'ex-m1', title: 'Phase 1 Milestone' },
@@ -164,5 +183,99 @@ describe('when the band reads beads', () => {
     await clock.advance(MINUTE)
     expect(byId()).toEqual(['ex-m1'])
     expect(await band($)).toMatch(/Phase 1\/1 done/)
+  })
+})
+
+/** Another session's answers, as it would have left them at `at` under `manifest`. */
+function leave(world: World, title: string, at: number, manifest = 'root-1') {
+  const task = { id: 'ex-t1', title, parent: 'ex-epic', status: 'in_progress' }
+  const open = [{ id: 'ex-epic', title: 'Epic', issue_type: 'epic', status: 'open' }, { id: 'ex-m1', title: 'Phase 1 Milestone', status: 'open' }, task]
+  for (const [question, issues] of [[OPEN, open], [CHILDREN, [task]]] as const) {
+    world.shared.set(`${SHARED}/${sharedName(DATABASE, question)}`, JSON.stringify({ version: 1, database: DATABASE, question, manifest, at, issues }))
+  }
+}
+
+/** Start with the plan pinned but no forced reading, as another tab would. */
+async function open($: any, clock: any) {
+  await $.prompt.submit({ text: '/wb:implement docs/plans/2026-01-01-demo' })
+  await $.session.start({ source: 'startup', cwd: ROOT })
+  await clock.advance(1000)
+}
+
+describe('sharing answers between sessions', () => {
+  test('an answer another session left is used while the database is unchanged', async ($, on) => {
+    const { world, clock } = stage(on)
+    leave(world, 'Left title', clock.now() - 5 * MINUTE)
+    await open($, clock)
+    expect(await band($)).toMatch(/Left title/)
+    expect(world.bdLists).toBe(0)
+  })
+
+  test('an answer that is half written, of another shape, or to another question is not used', async ($, on) => {
+    const { world, clock } = stage(on)
+    leave(world, 'Left title', clock.now())
+    const [openPath, childrenPath] = [OPEN, CHILDREN].map(question => `${SHARED}/${sharedName(DATABASE, question)}`)
+    const whole = world.shared.get(openPath)!
+    const spoiled = [whole.slice(0, whole.length / 2), JSON.stringify({ ...JSON.parse(whole), version: 2 }), JSON.stringify({ ...JSON.parse(whole), question: ['--all'] }), JSON.stringify({ ...JSON.parse(whole), issues: null }), 'null']
+    world.shared.delete(childrenPath)
+    world.canWrite = false
+    await open($, clock)
+    for (const text of spoiled) {
+      world.shared.set(openPath, text)
+      world.manifest += 'x'
+      world.shared.set(openPath, text.replace('"root-1"', JSON.stringify(world.manifest)))
+      await clock.advance(MINUTE)
+      expect(await band($)).toMatch(/First title/)
+    }
+  })
+
+  test('an answer is left for other sessions, whole: written aside, then renamed', async ($, on) => {
+    const { world, clock } = stage(on)
+    await open($, clock)
+    const path = `${SHARED}/${sharedName(DATABASE, OPEN)}`
+    expect(JSON.parse(world.shared.get(path) ?? 'null')).toMatchObject({ version: 1, database: DATABASE, question: OPEN, manifest: 'root-1' })
+    expect(world.writes.includes(path)).toBe(false)
+    expect([...world.shared.keys()].every(name => name.endsWith('.json'))).toBe(true)
+  })
+
+  test('a band that cannot leave its answer still draws', async ($, on) => {
+    const { world, clock } = stage(on)
+    world.canWrite = false
+    await open($, clock)
+    expect(await band($)).toMatch(/First title/)
+  })
+
+  test('a poll takes an answer under 30 seconds old though the database moved on, and not an older one', async ($, on) => {
+    const { world, clock } = stage(on)
+    await open($, clock)
+    world.manifest = 'root-3'
+    leave(world, 'Left title', clock.now() + MINUTE - 20_000, 'root-2')
+    const before = world.bdLists
+    await clock.advance(MINUTE)
+    expect(await band($)).toMatch(/Left title/)
+    expect(world.bdLists).toBe(before)
+
+    world.title = 'Third title'
+    await clock.advance(MINUTE)
+    expect(await band($)).toMatch(/Third title/)
+  })
+
+  test("after this session's own write, an answer from before it is not used", async ($, on) => {
+    const { world, clock } = stage(on)
+    await open($, clock)
+    leave(world, 'Left title', clock.now(), 'root-1')
+    Object.assign(world, { manifest: 'root-2', title: 'Second title' })
+    await $.tool.call({ tool: 'Bash', tool_use_id: 'call-1', command: 'bd update ex-t1 --title x' })
+    await clock.advance(5000)
+    expect(await band($)).toMatch(/Second title/)
+  })
+
+  test('/wb-status uses no answer from before it ran', async ($, on) => {
+    const { world, clock } = stage(on)
+    await open($, clock)
+    world.title = 'Second title'
+    await clock.advance(1000)
+    await $.command.run({ command: 'wb-status', args: '' })
+    expect(await band($)).toMatch(/Second title/)
   })
 })

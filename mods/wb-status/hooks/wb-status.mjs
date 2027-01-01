@@ -89,7 +89,7 @@ import {
   worktreeBranches,
   worktreeName,
 } from './model.mjs'
-import { bdList, forgetAnswers } from './beads.mjs'
+import { bdList, forgetAnswers, noteWrite } from './beads.mjs'
 import { createReadingLog, paneRows, recordReading } from './readinglog.mjs'
 
 const PANE = 'wb-status'
@@ -195,7 +195,7 @@ export function register(on, options) {
       await $.state.set(PIN, { path, by: '/wb-status', at: await $.clock.now() })
       text = `wb-status: pinned ${path}.`
     }
-    forgetAnswers()
+    await forgetAnswers($)
     await refresh($)
     await $.ui.open({ id: PANE, title: 'wb status' })
     return text === undefined ? {} : { text }
@@ -308,9 +308,10 @@ async function restorePin($) {
 function schedule($) {
   if (isScheduled) return
   isScheduled = true
-  $.clock.after(SETTLE_MS, () => {
+  $.clock.after(SETTLE_MS, async () => {
     isScheduled = false
-    refresh($)
+    await noteWrite($)
+    await refresh($)
   })
 }
 
