@@ -91,7 +91,7 @@ import {
   worktreeBranches,
   worktreeName,
 } from './model.mjs'
-import { bdList, forgetAnswers, noteWrite } from './beads.mjs'
+import { bdList, beginReading, forgetAnswers, hasMissed, noteMiss, noteWrite } from './beads.mjs'
 import { createReadingLog, paneRows, recordReading } from './readinglog.mjs'
 
 const PANE = 'wb-status'
@@ -248,7 +248,7 @@ export function register(on, options) {
       return Box({ flexDirection: 'column', children: [none, Text({ children: [' '] }), Text({ weight: 'semibold', children: ['Reading log'] }), ...logRows.map(row => Text({ wrap: 'truncate-end', children: [row] }))] })
     }
     const children = []
-    if (unanswered !== null) children.push(Text({ dimColor: true, children: [`Beads did not answer ${unanswered}: this is the reading before that. The next poll tries again.`] }))
+    if (unanswered !== null) children.push(Text({ dimColor: true, children: [`Beads did not answer ${unanswered}: this is an older reading, in part or whole. The next poll tries again.`] }))
     for (const section of sections) {
       if (children.length > 0) children.push(Text({ children: [' '] }))
       children.push(Text({ weight: 'semibold', children: [section.heading] }))
@@ -332,10 +332,11 @@ async function refresh($) {
   }
   isReading = true
   const pin = await pinnedPath($)
+  beginReading()
   try {
     model = await read($)
     modelPin = await pinnedPath($)
-    unanswered = null
+    unanswered = hasMissed() ? await hourNow($) : null
   } catch {
     // Mostly a bd that waited too long for the database: no news, not no plan.
     if (pin !== modelPin) model = null
@@ -810,6 +811,20 @@ async function gitLog($, root, fm) {
   return exitCode === 0 ? stdout.split('\n').filter(line => line !== '') : []
 }
 
+/** An issue's comments, or null when bd does not give them. */
+async function askComments($, root, id) {
+  try {
+    const { exitCode, stdout } = await $.process.run(
+      ['bd', 'comments', id, '--json', '--readonly'],
+      { cwd: root, timeoutMs: 15000 },
+    )
+    return exitCode === 0 ? parseJsonArray(stdout) : null
+  } catch {
+    noteMiss()
+    return null
+  }
+}
+
 /**
  * Comments of the plan's issues, cached by comment count and update time:
  * every issue in the verifier window (this phase's tasks and follow-ups), and
@@ -832,12 +847,12 @@ async function readComments($, root, state) {
       if (outsideReads >= OUTSIDE_WINDOW_READS) continue
       outsideReads += 1
     }
-    const { exitCode, stdout } = await $.process.run(
-      ['bd', 'comments', id, '--json', '--readonly'],
-      { cwd: root, timeoutMs: 15000 },
-    )
-    const comments = exitCode === 0 ? parseJsonArray(stdout) : null
-    if (comments === null) continue
+    const comments = hasMissed() ? null : await askComments($, root, id)
+    // Older comments still tell more than none.
+    if (comments === null) {
+      if (held !== undefined) out[id] = held.comments
+      continue
+    }
     commentCache.set(id, { stamp, comments })
     out[id] = comments
   }

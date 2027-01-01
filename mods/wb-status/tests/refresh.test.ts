@@ -24,14 +24,15 @@ beads_tasks:
 ---
 `
 
-type World = { manifest: string | null; title: string; commits: string; bdLists: number; questions: string[][]; closed: string[]; bdWheres: number; databasePath: string; onList?: () => void; shared: Map<string, string>; writes: string[]; canWrite: boolean; isStuck: boolean; waitMs: number }
+type World = { manifest: string | null; title: string; commits: string; bdLists: number; questions: string[][]; closed: string[]; bdWheres: number; databasePath: string; onList?: () => void; shared: Map<string, string>; writes: string[]; canWrite: boolean; isStuck: boolean; waitMs: number; commentAsks: number; isCommentStuck: boolean }
 
 /** The engine over one pinned plan: bd and git answer from the returned world, which also counts the bd calls. */
 function stage(on: any) {
-  const world: World = { manifest: 'root-1', title: 'First title', commits: '', bdLists: 0, questions: [], closed: [], bdWheres: 0, databasePath: DATABASE, shared: new Map(), writes: [], canWrite: true, isStuck: false, waitMs: 0 }
+  const world: World = { manifest: 'root-1', title: 'First title', commits: '', bdLists: 0, questions: [], closed: [], bdWheres: 0, databasePath: DATABASE, shared: new Map(), writes: [], canWrite: true, isStuck: false, waitMs: 0, commentAsks: 0, isCommentStuck: false }
   const files: Record<string, () => string | null> = {
     [`${PLAN}/tasks.md`]: () => TASKS_MD,
     [`${PLAN}/design.md`]: () => '## Acceptance Criteria\n\n- **AC-1 It works**\n  - Given a thing\n',
+    [`${ROOT}/docs/plans/2026-02-02-other/tasks.md`]: () => TASKS_MD.replaceAll('ex-', 'ot-'),
     [MANIFEST]: () => world.manifest,
   }
   mock.env(on, { HOME: '/home/u' })
@@ -76,6 +77,10 @@ function stage(on: any) {
       world.bdWheres += 1
       return ok(JSON.stringify({ database_path: world.databasePath, path: `${ROOT}/.beads` }))
     }
+    if (e.argv[1] === 'comments') {
+      world.commentAsks += 1
+      if (world.isCommentStuck) return { deny: 'timed out' }
+    }
     if (e.argv[1] !== 'list') return ok('[]')
     world.bdLists += 1
     const question = e.argv.slice(e.argv.indexOf('--readonly') + 1)
@@ -85,7 +90,8 @@ function stage(on: any) {
     const all = [
       { id: 'ex-epic', title: 'Epic', issue_type: 'epic' },
       { id: 'ex-m1', title: 'Phase 1 Milestone' },
-      { id: 'ex-t1', title: world.title, parent: 'ex-epic' },
+      { id: 'ex-t1', title: world.title, parent: 'ex-epic', comment_count: world.isCommentStuck ? 1 : 0 },
+      { id: 'ex-f1', title: 'A follow-up', parent: 'ex-epic', comment_count: world.isCommentStuck ? 1 : 0 },
     ].map(issue => ({ ...issue, status: world.closed.includes(issue.id) ? 'closed' : issue.id === 'ex-t1' ? 'in_progress' : 'open' }))
     const value = question.at(-1)!
     const answer = JSON.stringify(all.filter(issue =>
@@ -317,7 +323,7 @@ describe('when beads does not answer', () => {
     await open($, clock)
     world.isStuck = true
     world.manifest = 'root-2'
-    await $.prompt.submit({ text: `/wb:implement ${PLAN}` })
+    await $.prompt.submit({ text: '/wb:implement docs/plans/2026-02-02-other' })
     await clock.advance(5000)
     expect(await band($)).not.toMatch(/First title/)
   })
@@ -327,5 +333,30 @@ describe('when beads does not answer', () => {
     world.waitMs = 50_000
     await open($, clock)
     expect(await band($)).toMatch(/First title/)
+  })
+
+  test('a first reading uses older answers other sessions left, and the pane says so', async ($, on) => {
+    const { world, clock } = stage(on)
+    leave(world, 'Left title', clock.now() - 10 * MINUTE, 'root-0')
+    world.isStuck = true
+    await open($, clock)
+    expect(await band($)).toMatch(/Left title/)
+    expect(await pane($)).toMatch(/Beads did not answer at \d\d:\d\d/)
+    // One question waited for bd; the next did not wait again.
+    expect(world.bdLists).toBe(1)
+
+    world.isStuck = false
+    await clock.advance(MINUTE)
+    expect(await band($)).toMatch(/First title/)
+    expect(await pane($)).not.toMatch(/did not answer/)
+  })
+
+  test('the band draws without the comments bd did not give, and asks for no more of them', async ($, on) => {
+    const { world, clock } = stage(on)
+    world.isCommentStuck = true
+    await open($, clock)
+    expect(await band($)).toMatch(/First title/)
+    expect(await pane($)).toMatch(/Beads did not answer/)
+    expect(world.commentAsks).toBe(1)
   })
 })
