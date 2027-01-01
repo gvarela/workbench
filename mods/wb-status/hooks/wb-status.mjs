@@ -114,6 +114,10 @@ const DOCS = ['README.md', 'research.md', 'product-research.md', 'design.md', 't
 
 // The last reading, or null when there is nothing to show.
 let model = null
+// The pin the last reading was taken under, and when beads last failed to
+// answer since then (null while it answers).
+let modelPin = null
+let unanswered = null
 // When no plan is shown though unfinished ones exist: why, for the pane.
 let untied = null
 // Comments per task id, kept until the task's comment count or update time moves.
@@ -234,7 +238,9 @@ export function register(on, options) {
     if (model === null) {
       const none = Text({
         dimColor: true,
-        children: [untied !== null
+        children: [unanswered !== null
+          ? `Beads did not answer ${unanswered}, so the plan is not known yet. The next poll tries again.`
+          : untied !== null
           ? untiedText(untied)
           : 'No active wb plan: no unfinished docs/plans/<dir> with beads tasks, no plan file changed in the last 30 days, in any worktree, or beads is not available here. /wb-status <plan dir> pins one.'],
       })
@@ -242,6 +248,7 @@ export function register(on, options) {
       return Box({ flexDirection: 'column', children: [none, Text({ children: [' '] }), Text({ weight: 'semibold', children: ['Reading log'] }), ...logRows.map(row => Text({ wrap: 'truncate-end', children: [row] }))] })
     }
     const children = []
+    if (unanswered !== null) children.push(Text({ dimColor: true, children: [`Beads did not answer ${unanswered}: this is the reading before that. The next poll tries again.`] }))
     for (const section of sections) {
       if (children.length > 0) children.push(Text({ children: [' '] }))
       children.push(Text({ weight: 'semibold', children: [section.heading] }))
@@ -324,10 +331,15 @@ async function refresh($) {
     return
   }
   isReading = true
+  const pin = await pinnedPath($)
   try {
     model = await read($)
+    modelPin = await pinnedPath($)
+    unanswered = null
   } catch {
-    model = null
+    // Mostly a bd that waited too long for the database: no news, not no plan.
+    if (pin !== modelPin) model = null
+    unanswered = await hourNow($)
   } finally {
     isReading = false
   }
@@ -337,6 +349,23 @@ async function refresh($) {
   if (isAgainWanted) {
     isAgainWanted = false
     await refresh($)
+  }
+}
+
+async function pinnedPath($) {
+  try {
+    return (await $.state.get(PIN)).value?.path ?? null
+  } catch {
+    return null
+  }
+}
+
+/** The time as `at hh:mm`, or a plain word when there is no clock. */
+async function hourNow($) {
+  try {
+    return `at ${new Date(await $.clock.now()).toTimeString().slice(0, 5)}`
+  } catch {
+    return 'just now'
   }
 }
 

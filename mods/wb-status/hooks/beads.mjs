@@ -34,6 +34,8 @@ const KEEP_MS = 15 * 60 * 1000
 const RECENT_MS = 30 * 1000
 const SHARED_KEEP_MS = 24 * 60 * 60 * 1000
 const VERSION = 1
+// Long, because a bd cut short loses its place in the queue for the lock.
+const BD_WAIT_MS = 60 * 1000
 
 // Answers per directory and question: { manifest, at, issues }.
 const answers = new Map()
@@ -129,7 +131,7 @@ export function sharedName(database, question) {
 async function askBd($, root, filters) {
   const { exitCode, stdout } = await $.process.run(
     ['bd', 'list', '--json', '--flat', '--limit', '0', '--readonly', ...filters],
-    { cwd: root, timeoutMs: 15000 },
+    { cwd: root, timeoutMs: BD_WAIT_MS },
   )
   const list = exitCode === 0 ? parseJsonArray(stdout) : null
   if (list === null) throw new Error('bd list failed')

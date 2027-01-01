@@ -20,7 +20,7 @@ Or for one session, straight from a checkout:
 claude --plugin-dir ./mods/wb-status
 ```
 
-Start the session in a repository with a wb plan, or run `/wb:create_project` to make one. A plan is a `docs/plans/<dir>/` with a README.md or a tasks.md whose `status` is not `complete`. A plan whose tasks.md names `beads_tasks` needs a working `bd`: when `bd` fails, the mod shows nothing for it. A plan with no beads tasks yet shows without beads; `bd` only adds its open questions and decisions.
+Start the session in a repository with a wb plan, or run `/wb:create_project` to make one. A plan is a `docs/plans/<dir>/` with a README.md or a tasks.md whose `status` is not `complete`. A plan whose tasks.md names `beads_tasks` needs a working `bd`: until `bd` has answered once, the band shows nothing for it and the pane says why. A plan with no beads tasks yet shows without beads; `bd` only adds its open questions and decisions.
 
 ## Which plan it shows
 
@@ -179,6 +179,8 @@ Every `bd` command, `--readonly` included, waits for one exclusive lock on the e
 - **Sessions share the answers.** The answer to each `bd list` question is left in `~/.claude/wb-status/beads/<hash>.json` (under `$CLAUDE_CONFIG_DIR` instead when that is set), and any session takes it while the manifest still says the same. So a change costs about one reading, not one per session.
 
 **How stale the band can get.** A change this session or its subagents make with one of the commands above shows a couple of seconds later. Any other change shows at the next poll, within about 60 seconds, or 90 in a busy database, because a poll accepts an answer up to 30 seconds old even when beads has moved on since. An answer is asked for again after 15 minutes whatever the manifest says. With a Dolt server there is no manifest to look at, so every reading asks `bd` and nothing is shared.
+
+**When beads does not answer.** In a large, busy database a `bd` command can wait a long time for the lock. The band gives each question 60 seconds. If that fails, it keeps its last reading and tries again at the next poll, and the pane says `Beads did not answer at hh:mm`. Pinning another plan meanwhile clears the old plan's reading.
 
 **The shared file** holds `{ "version": 1, "database", "question", "manifest", "at", "issues" }`: the database's path, the `bd list` filters, the manifest's content and the time (in milliseconds) when it was asked, and the rows `bd list --json` gave. It is written aside and renamed, so no session reads half of one, and a session that dies while asking holds nothing up. Two sessions asking at once both ask, and the later answer stays. Files not written for a day are removed.
 

@@ -24,11 +24,11 @@ beads_tasks:
 ---
 `
 
-type World = { manifest: string | null; title: string; commits: string; bdLists: number; questions: string[][]; closed: string[]; bdWheres: number; databasePath: string; onList?: () => void; shared: Map<string, string>; writes: string[]; canWrite: boolean }
+type World = { manifest: string | null; title: string; commits: string; bdLists: number; questions: string[][]; closed: string[]; bdWheres: number; databasePath: string; onList?: () => void; shared: Map<string, string>; writes: string[]; canWrite: boolean; isStuck: boolean; waitMs: number }
 
 /** The engine over one pinned plan: bd and git answer from the returned world, which also counts the bd calls. */
 function stage(on: any) {
-  const world: World = { manifest: 'root-1', title: 'First title', commits: '', bdLists: 0, questions: [], closed: [], bdWheres: 0, databasePath: DATABASE, shared: new Map(), writes: [], canWrite: true }
+  const world: World = { manifest: 'root-1', title: 'First title', commits: '', bdLists: 0, questions: [], closed: [], bdWheres: 0, databasePath: DATABASE, shared: new Map(), writes: [], canWrite: true, isStuck: false, waitMs: 0 }
   const files: Record<string, () => string | null> = {
     [`${PLAN}/tasks.md`]: () => TASKS_MD,
     [`${PLAN}/design.md`]: () => '## Acceptance Criteria\n\n- **AC-1 It works**\n  - Given a thing\n',
@@ -62,7 +62,7 @@ function stage(on: any) {
     const names = new Set(Object.keys(files).filter(file => file.startsWith(`${e.path}/`)).map(file => file.slice(e.path.length + 1).split('/')[0]))
     return { value: [...names].map(name => ({ name, kind: `${e.path}/${name}` in files ? 'file' : 'dir', size: 0, mtimeMs: 0, isLink: false })) }
   })
-  on('process.run', ($: unknown, e: { argv: readonly string[] }) => {
+  on('process.run', ($: unknown, e: { argv: readonly string[]; init?: { timeoutMs?: number } }) => {
     const ok = (stdout: string) => ({ value: { exitCode: 0, stdout, stderr: '' } })
     if (e.argv[0] === 'sh') {
       const [from, to] = e.argv.slice(-2)
@@ -80,6 +80,8 @@ function stage(on: any) {
     world.bdLists += 1
     const question = e.argv.slice(e.argv.indexOf('--readonly') + 1)
     world.questions.push(question)
+    if (Number(e.init?.timeoutMs) < world.waitMs) return { deny: 'timed out' }
+    if (world.isStuck) return { deny: 'timed out' }
     const all = [
       { id: 'ex-epic', title: 'Epic', issue_type: 'epic' },
       { id: 'ex-m1', title: 'Phase 1 Milestone' },
@@ -277,5 +279,53 @@ describe('sharing answers between sessions', () => {
     await clock.advance(1000)
     await $.command.run({ command: 'wb-status', args: '' })
     expect(await band($)).toMatch(/Second title/)
+  })
+})
+
+async function pane($: any) {
+  const ui = await $.ui.mount({ plugin: 'wb-status', surface: 'terminal', component: 'Pane', requestId: 'wb-status', props: { title: 'wb status', isFocused: false, bodyColumns: 160, placement: 'inline', scroll: { offset: 0, bodyRows: 60 }, view: {} } })
+  const rows = (await ui.findAll({ type: 'Text' })).map((one: { text: string }) => one.text).join('\n')
+  await ui.unmount()
+  return rows
+}
+
+describe('when beads does not answer', () => {
+  test('the band keeps its last reading, and the pane says so until beads answers', async ($, on) => {
+    const { world, clock } = stage(on)
+    await open($, clock)
+    Object.assign(world, { isStuck: true, manifest: 'root-2', title: 'Second title' })
+    await clock.advance(MINUTE)
+    expect(await band($)).toMatch(/First title/)
+    expect(await pane($)).toMatch(/Beads did not answer at \d\d:\d\d/)
+
+    world.isStuck = false
+    await clock.advance(MINUTE)
+    expect(await band($)).toMatch(/Second title/)
+    expect(await pane($)).not.toMatch(/did not answer/)
+  })
+
+  test('with no reading yet, the pane says beads did not answer, not that there is no plan', async ($, on) => {
+    const { world, clock } = stage(on)
+    world.isStuck = true
+    await open($, clock)
+    expect(await pane($)).toMatch(/Beads did not answer/)
+    expect(await pane($)).not.toMatch(/No active wb plan/)
+  })
+
+  test('the last reading of another plan is not kept once a new one is pinned', async ($, on) => {
+    const { world, clock } = stage(on)
+    await open($, clock)
+    world.isStuck = true
+    world.manifest = 'root-2'
+    await $.prompt.submit({ text: `/wb:implement ${PLAN}` })
+    await clock.advance(5000)
+    expect(await band($)).not.toMatch(/First title/)
+  })
+
+  test('a bd that waits 50 seconds for the database is waited for', async ($, on) => {
+    const { world, clock } = stage(on)
+    world.waitMs = 50_000
+    await open($, clock)
+    expect(await band($)).toMatch(/First title/)
   })
 })
