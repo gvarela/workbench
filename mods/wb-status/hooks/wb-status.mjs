@@ -37,10 +37,12 @@
 //
 // Everything is read from the cache the readings fill; the render hooks run no
 // command. Plan documents are re-read only when their size or modification time
-// moves. Nothing is written but the session's pin, its latest stage and a
-// pending /wb:create_project: bd runs with --readonly, git only reads. The one
-// other write is the opt-in reading log (the `log` option, off by default): a
-// JSONL file per session under the Claude config directory, never in a repo.
+// moves, and bd list is asked only when beads changed (beads.mjs). Nothing is
+// written but the session's pin, its latest stage and a pending
+// /wb:create_project: bd runs with --readonly, git only reads. The other writes
+// are under the Claude config directory, never in a repo: the bd answers
+// sessions share (beads.mjs), and the opt-in reading log (the `log` option, off
+// by default), a JSONL file per session.
 //
 // The host reads on(...) and $.noun.method(...) from source, so they are
 // spelled literally, and helpers that take $ are top-level functions.
