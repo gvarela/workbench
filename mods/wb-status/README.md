@@ -2,7 +2,7 @@
 
 A read-only [Claude Code mod](https://code.claude.com/docs/en/plugins/mods/overview) for the wb workflow. While a plan is being planned (project, research, explore, design, tasks), it shows which stage the plan is at and that stage's key signals. Once the plan has beads tasks, it shows where the work stands and, on a separate line, whether its tests can be trusted. Either way you need not run `/wb:help` or `bd` yourself.
 
-It is a separate plugin from `wb` while it is a prototype. It never writes to the repository or to beads, and it never approves or denies a tool call. The one file it can write is the opt-in [reading log](#the-reading-log-opt-in), which is off by default and lives outside any repository. What it keeps lives in the session's own state: the session's pinned plan, the latest wb stage the session ran, and a `/wb:create_project` waiting for its folder.
+It is a separate plugin from `wb` while it is a prototype. It never writes to the repository or to beads, and it never approves or denies a tool call. It writes two kinds of file, both under `~/.claude/wb-status/` and never in a repository: the [beads answers](#how-it-reads-beads) your sessions share, and the opt-in [reading log](#the-reading-log-opt-in), which is off by default. What else it keeps lives in the session's own state: the session's pinned plan, the latest wb stage the session ran, and a `/wb:create_project` waiting for its folder.
 
 Tested with Claude Code 2.1.309. The mods API is early access and can change between releases.
 
@@ -20,7 +20,7 @@ Or for one session, straight from a checkout:
 claude --plugin-dir ./mods/wb-status
 ```
 
-Start the session in a repository with a wb plan, or run `/wb:create_project` to make one. A plan is a `docs/plans/<dir>/` with a README.md or a tasks.md whose `status` is not `complete`. A plan whose tasks.md names `beads_tasks` needs a working `bd`: when `bd` fails, the mod shows nothing for it. A plan with no beads tasks yet shows without beads; `bd` only adds its open questions and decisions.
+Start the session in a repository with a wb plan, or run `/wb:create_project` to make one. A plan is a `docs/plans/<dir>/` with a README.md or a tasks.md whose `status` is not `complete`. A plan whose tasks.md names `beads_tasks` needs a working `bd`: until `bd` has answered once, the band shows nothing for it and the pane says why. A plan with no beads tasks yet shows without beads; `bd` only adds its open questions and decisions.
 
 ## Which plan it shows
 
@@ -165,11 +165,26 @@ Close it with ctrl+x x, or the close mark on its frame.
 - Shortly after the session starts, or after the band first draws when the mod was loaded into a running session.
 - After a Bash call (the main session's or a subagent's) that runs `bd close`, `bd update`, `bd reopen`, `bd create`, `bd comments add`, `git commit`, `git revert` or `git cherry-pick`, once the burst settles; after any Bash call while a `/wb:create_project` waits for its folder.
 - After a Write or Edit into a `docs/plans/<dir>/`.
-- Every 60 seconds.
-- When you run `/wb-status`.
+- Every 60 seconds. A poll reads git and the plan files each time, and asks beads only when beads changed (below).
+- When you run `/wb-status`, which always asks beads afresh.
 - Shortly after a `/wb:*` command pins a plan.
 
-When nothing is pinned, choosing the plan adds a `git worktree list`, a listing and the tasks.md frontmatter of each worktree's plans, and, when any of them has beads tasks, two `bd list` calls (every unclosed issue, and the candidate plans' named issues). A pinned plan skips those. Every reading lists the plan's folder and reads its README.md, research.md, product-research.md, design.md and tasks.md, each only when the listing shows its size or modification time changed. A planning plan then adds two `bd list` calls (every unclosed issue, and closed `Decide:` issues). A plan with beads tasks runs three `bd list` calls (the frontmatter's ids, the epic's children, every unclosed issue), one `git log`, and `bd comments` for the issues that have comments: every one in this phase's verifier window, and up to 10 others per reading, so the pane's per-criterion verdicts fill in over a few readings. A comment read is reused until the issue's comment count or update time changes, so a settled plan costs only the three lists and the log. Drawing reads only that cache. `bd` runs with `--readonly`.
+When nothing is pinned, choosing the plan adds a `git worktree list`, a listing and the tasks.md frontmatter of each worktree's plans, and, when any of them has beads tasks, up to two `bd list` calls (every unclosed issue, and the candidate plans' named issues that list does not hold). A pinned plan skips those. Every reading lists the plan's folder and reads its README.md, research.md, product-research.md, design.md and tasks.md, each only when the listing shows its size or modification time changed. A planning plan then adds two `bd list` calls (every unclosed issue, and closed `Decide:` issues). A plan with beads tasks asks up to three `bd list` questions (every unclosed issue, the epic's children, and the frontmatter's ids that neither holds), one `git log`, and `bd comments` for the issues that have comments: every one in this phase's verifier window, and up to 10 others per reading, so the pane's per-criterion verdicts fill in over a few readings. A comment read is reused until the issue's comment count or update time changes, so a settled plan whose beads did not change costs only the log. Drawing reads only that cache. `bd` runs with `--readonly`.
+
+### How it reads beads
+
+Every `bd` command, `--readonly` included, waits for one exclusive lock on the embedded Dolt database, so many sessions polling one repository would queue behind each other, and your own `bd` commands behind them. Two things keep the band out of that queue:
+
+- **It asks only when beads changed.** Dolt names the database's state in a small file (`.beads/embeddeddolt/<db>/.dolt/noms/manifest`). Its content moves on every write, whoever makes it: this session, a subagent, a terminal, another worktree, `bd dolt pull`. No read moves it, and looking at it takes no lock. `.beads/last-touched` would not do: `bd show` moves it, and `bd close` does not. Each session asks `bd where` once to find the database.
+- **Sessions share the answers.** The answer to each `bd list` question is left in `~/.claude/wb-status/beads/<hash>.json` (under `$CLAUDE_CONFIG_DIR` instead when that is set), and any session takes it while the manifest still says the same. So a change costs about one reading, not one per session.
+
+**How stale the band can get.** A change this session or its subagents make with one of the commands above shows a couple of seconds later. Any other change shows at the next poll, within about 60 seconds, or 90 in a busy database, because a poll accepts an answer up to 30 seconds old even when beads has moved on since. An answer is asked for again after 15 minutes whatever the manifest says. With a Dolt server there is no manifest to look at, so every reading asks `bd` and nothing is shared.
+
+**When beads does not answer.** In a large, busy database a `bd` command can wait a long time for the lock. The band gives each question 60 seconds. If that fails, it keeps its last reading and tries again at the next poll, and the pane says `Beads did not answer at hh:mm`. Pinning another plan meanwhile clears the old plan's reading.
+
+**The shared file** holds `{ "version": 1, "database", "question", "manifest", "at", "issues" }`: the database's path, the `bd list` filters, the manifest's content and the time (in milliseconds) when it was asked, and the rows `bd list --json` gave. It is written aside and renamed, so no session reads half of one, and a session that dies while asking holds nothing up. Two sessions asking at once both ask, and the later answer stays. Files not written for a day are removed.
+
+**Privacy.** These files hold your issues' titles, descriptions and close reasons. They are readable by you alone and are never sent anywhere by the mod. To delete them: `rm -r ~/.claude/wb-status/beads`.
 
 ## The reading log (opt-in)
 
@@ -223,7 +238,7 @@ claude plugin validate ./mods/wb-status
 claude plugin test ./mods/wb-status
 ```
 
-`hooks/model.mjs` holds the parsing and wording and has no `$` calls, so the tests exercise it directly; `hooks/wb-status.mjs` holds the hooks and the reads.
+`hooks/model.mjs` holds the parsing and wording and has no `$` calls, so the tests exercise it directly; `hooks/wb-status.mjs` holds the hooks and the reads; `hooks/beads.mjs` decides when `bd list` runs and shares its answers.
 
 ## Known limits
 

@@ -11,6 +11,7 @@
 // $.env.get('NAME') from source, so they are spelled literally, and helpers
 // that take $ are top-level functions.
 
+import { ownDir, sweep } from './files.mjs'
 import { bandLines } from './model.mjs'
 
 export const LOG_CAP_BYTES = 1024 * 1024
@@ -163,15 +164,12 @@ function warn($, log, error) {
 /** Where the log goes, its content so far, and the removal of old logs; once. */
 async function prepare($, log) {
   if (log.isReady) return
-  const configured = await $.env.get('CLAUDE_CONFIG_DIR')
-  const home = await $.env.get('HOME')
-  const base = configured ? configured : home ? `${home}/.claude` : null
-  if (base === null) throw new Error('no home directory')
-  const dir = `${base}/wb-status/logs`
+  const dir = await ownDir($, 'logs')
   log.sessionId = String(await $.session.id())
   log.path = `${dir}/${safeName(log.sessionId)}.jsonl`
   try {
-    await sweep($, dir, log.path)
+    // Never the session's own, however old.
+    await sweep($, dir, name => name.endsWith('.jsonl') && `${dir}/${name}` !== log.path, LOG_KEEP_MS)
   } catch (error) {
     warn($, log, error)
   }
@@ -180,20 +178,6 @@ async function prepare($, log) {
     log.lines = log.content.split('\n').filter(one => one !== '').length
   }
   log.isReady = true
-}
-
-/** Remove this folder's *.jsonl files not touched for 14 days, never the session's own. */
-async function sweep($, dir, own) {
-  if (!(await $.fs.exists(dir))) return
-  const now = await $.clock.now()
-  const stale = []
-  for (const entry of await $.fs.list(dir)) {
-    const path = `${dir}/${entry.name}`
-    if (entry.kind !== 'file' || !entry.name.endsWith('.jsonl') || path === own) continue
-    const stat = await $.fs.stat(path)
-    if (now - Number(stat.mtimeMs) > LOG_KEEP_MS) stale.push(path)
-  }
-  if (stale.length > 0) await $.process.run(['rm', '-f', '--', ...stale], { timeoutMs: 10000 })
 }
 
 /** Log the reading when it differs from the last one logged, and once at the start. */

@@ -14,6 +14,8 @@ All notable changes to the wb plugin. Versions are release cuts — installers r
 
 ### Fixed
 
+- **`wb-status` 0.4.9 no longer holds up `bd` when many sessions are open.** Every `bd` command waits for one exclusive database lock, and each band asked `bd` several questions a minute whether or not anything had changed. A band now asks only when the database changed, and sessions share the answers in `~/.claude/wb-status/beads/` (issue text, readable by you alone). A change made outside the session shows within about 90 seconds.
+- **`wb-status` no longer takes a slow `bd` for "no plan".** When `bd` did not answer within 15 seconds the band vanished and the pane said there was no active plan. It now waits up to 60 seconds, keeps its last reading after a failure, and the pane says beads did not answer.
 - The docs disagreed on whether a mutation tool can run a rewrite's differential. It cannot, because it has no way to run the original test: the differential needs `wb-plant-defect`.
 
 ## [5.0.0] — 2026-12-20

@@ -37,10 +37,12 @@
 //
 // Everything is read from the cache the readings fill; the render hooks run no
 // command. Plan documents are re-read only when their size or modification time
-// moves. Nothing is written but the session's pin, its latest stage and a
-// pending /wb:create_project: bd runs with --readonly, git only reads. The one
-// other write is the opt-in reading log (the `log` option, off by default): a
-// JSONL file per session under the Claude config directory, never in a repo.
+// moves, and bd list is asked only when beads changed (beads.mjs). Nothing is
+// written but the session's pin, its latest stage and a pending
+// /wb:create_project: bd runs with --readonly, git only reads. The other writes
+// are under the Claude config directory, never in a repo: the bd answers
+// sessions share (beads.mjs), and the opt-in reading log (the `log` option, off
+// by default), a JSONL file per session.
 //
 // The host reads on(...) and $.noun.method(...) from source, so they are
 // spelled literally, and helpers that take $ are top-level functions.
@@ -89,6 +91,7 @@ import {
   worktreeBranches,
   worktreeName,
 } from './model.mjs'
+import { bdList, forgetAnswers, noteWrite } from './beads.mjs'
 import { createReadingLog, paneRows, recordReading } from './readinglog.mjs'
 
 const PANE = 'wb-status'
@@ -111,6 +114,10 @@ const DOCS = ['README.md', 'research.md', 'product-research.md', 'design.md', 't
 
 // The last reading, or null when there is nothing to show.
 let model = null
+// The pin the last reading was taken under, and when beads last failed to
+// answer since then (null while it answers).
+let modelPin = null
+let unanswered = null
 // When no plan is shown though unfinished ones exist: why, for the pane.
 let untied = null
 // Comments per task id, kept until the task's comment count or update time moves.
@@ -194,6 +201,7 @@ export function register(on, options) {
       await $.state.set(PIN, { path, by: '/wb-status', at: await $.clock.now() })
       text = `wb-status: pinned ${path}.`
     }
+    await forgetAnswers($)
     await refresh($)
     await $.ui.open({ id: PANE, title: 'wb status' })
     return text === undefined ? {} : { text }
@@ -230,7 +238,9 @@ export function register(on, options) {
     if (model === null) {
       const none = Text({
         dimColor: true,
-        children: [untied !== null
+        children: [unanswered !== null
+          ? `Beads did not answer ${unanswered}, so the plan is not known yet. The next poll tries again.`
+          : untied !== null
           ? untiedText(untied)
           : 'No active wb plan: no unfinished docs/plans/<dir> with beads tasks, no plan file changed in the last 30 days, in any worktree, or beads is not available here. /wb-status <plan dir> pins one.'],
       })
@@ -238,6 +248,7 @@ export function register(on, options) {
       return Box({ flexDirection: 'column', children: [none, Text({ children: [' '] }), Text({ weight: 'semibold', children: ['Reading log'] }), ...logRows.map(row => Text({ wrap: 'truncate-end', children: [row] }))] })
     }
     const children = []
+    if (unanswered !== null) children.push(Text({ dimColor: true, children: [`Beads did not answer ${unanswered}: this is the reading before that. The next poll tries again.`] }))
     for (const section of sections) {
       if (children.length > 0) children.push(Text({ children: [' '] }))
       children.push(Text({ weight: 'semibold', children: [section.heading] }))
@@ -306,9 +317,10 @@ async function restorePin($) {
 function schedule($) {
   if (isScheduled) return
   isScheduled = true
-  $.clock.after(SETTLE_MS, () => {
+  $.clock.after(SETTLE_MS, async () => {
     isScheduled = false
-    refresh($)
+    await noteWrite($)
+    await refresh($)
   })
 }
 
@@ -319,10 +331,15 @@ async function refresh($) {
     return
   }
   isReading = true
+  const pin = await pinnedPath($)
   try {
     model = await read($)
+    modelPin = await pinnedPath($)
+    unanswered = null
   } catch {
-    model = null
+    // Mostly a bd that waited too long for the database: no news, not no plan.
+    if (pin !== modelPin) model = null
+    unanswered = await hourNow($)
   } finally {
     isReading = false
   }
@@ -332,6 +349,23 @@ async function refresh($) {
   if (isAgainWanted) {
     isAgainWanted = false
     await refresh($)
+  }
+}
+
+async function pinnedPath($) {
+  try {
+    return (await $.state.get(PIN)).value?.path ?? null
+  } catch {
+    return null
+  }
+}
+
+/** The time as `at hh:mm`, or a plain word when there is no clock. */
+async function hourNow($) {
+  try {
+    return `at ${new Date(await $.clock.now()).toTimeString().slice(0, 5)}`
+  } catch {
+    return 'just now'
   }
 }
 
@@ -373,13 +407,11 @@ async function read($) {
   const otherPlans = (await planNames($, root, worktrees)).filter(name => name !== plan.name)
 
   if (hasBeadsTasks(plan.fm)) {
-    const ids = planIds(plan.fm)
-    const named = await bdList($, where, ['--all', '--id', ids.join(',')])
     // Every issue under the epic belongs to the plan, follow-ups included.
     const epic = plan.fm.beads_epic
     const children = typeof epic === 'string' && epic !== '' ? await bdList($, where, ['--all', '--parent', epic]) : []
-    const issues = [...named, ...children]
     const openIssues = plan.openIssues ?? (await bdList($, where, ['--status', 'open,in_progress,blocked']))
+    const issues = [...(await namedIssues($, where, planIds(plan.fm), [...children, ...openIssues])), ...children]
     const commits = await gitLog($, where, plan.fm)
     const state = planState({ fm: plan.fm, issues, openIssues })
     const comments = state === null ? {} : await readComments($, where, state)
@@ -555,7 +587,7 @@ async function choosePlan($, root, worktrees, session = null) {
   if (beads.length > 0) {
     openIssues = await bdList($, root, ['--status', 'open,in_progress,blocked'])
     const allIds = [...new Set(beads.flatMap(one => planIds(one.fm)))]
-    named = allIds.length === 0 ? [] : await bdList($, root, ['--all', '--id', allIds.join(',')])
+    named = await namedIssues($, root, allIds, openIssues)
   }
   let now = null
   try {
@@ -749,14 +781,15 @@ async function discoverPlans($, roots) {
   return { beads, planning }
 }
 
-async function bdList($, root, filters) {
-  const { exitCode, stdout } = await $.process.run(
-    ['bd', 'list', '--json', '--flat', '--limit', '0', '--readonly', ...filters],
-    { cwd: root, timeoutMs: 15000 },
-  )
-  const list = exitCode === 0 ? parseJsonArray(stdout) : null
-  if (list === null) throw new Error('bd list failed')
-  return list
+/**
+ * The issues with these ids, taken from the lists already read and asked of bd
+ * only for the rest: sessions share those lists, and few share a list of ids.
+ */
+async function namedIssues($, root, ids, known) {
+  const byId = new Map(known.map(issue => [issue.id, issue]))
+  const missing = ids.filter(id => !byId.has(id))
+  const asked = missing.length === 0 ? [] : await bdList($, root, ['--all', '--id', missing.join(',')])
+  return [...ids.filter(id => byId.has(id)).map(id => byId.get(id)), ...asked]
 }
 
 async function bdListOrEmpty($, root, filters) {
