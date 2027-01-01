@@ -89,6 +89,7 @@ import {
   worktreeBranches,
   worktreeName,
 } from './model.mjs'
+import { bdList, forgetAnswers } from './beads.mjs'
 import { createReadingLog, paneRows, recordReading } from './readinglog.mjs'
 
 const PANE = 'wb-status'
@@ -194,6 +195,7 @@ export function register(on, options) {
       await $.state.set(PIN, { path, by: '/wb-status', at: await $.clock.now() })
       text = `wb-status: pinned ${path}.`
     }
+    forgetAnswers()
     await refresh($)
     await $.ui.open({ id: PANE, title: 'wb status' })
     return text === undefined ? {} : { text }
@@ -747,16 +749,6 @@ async function discoverPlans($, roots) {
     }
   }
   return { beads, planning }
-}
-
-async function bdList($, root, filters) {
-  const { exitCode, stdout } = await $.process.run(
-    ['bd', 'list', '--json', '--flat', '--limit', '0', '--readonly', ...filters],
-    { cwd: root, timeoutMs: 15000 },
-  )
-  const list = exitCode === 0 ? parseJsonArray(stdout) : null
-  if (list === null) throw new Error('bd list failed')
-  return list
 }
 
 async function bdListOrEmpty($, root, filters) {
