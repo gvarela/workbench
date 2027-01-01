@@ -19,11 +19,11 @@ beads_tasks:
 ---
 `
 
-type World = { manifest: string | null; title: string; commits: string; bdLists: number; bdWheres: number; databasePath: string; onList?: () => void; fails?: boolean }
+type World = { manifest: string | null; title: string; commits: string; bdLists: number; questions: string[][]; closed: string[]; bdWheres: number; databasePath: string; onList?: () => void; fails?: boolean }
 
 /** The engine over one pinned plan: bd and git answer from the returned world, which also counts the bd calls. */
 function stage(on: any) {
-  const world: World = { manifest: 'root-1', title: 'First title', commits: '', bdLists: 0, bdWheres: 0, databasePath: DATABASE }
+  const world: World = { manifest: 'root-1', title: 'First title', commits: '', bdLists: 0, questions: [], closed: [], bdWheres: 0, databasePath: DATABASE }
   const files: Record<string, () => string | null> = {
     [`${PLAN}/tasks.md`]: () => TASKS_MD,
     [`${PLAN}/design.md`]: () => '## Acceptance Criteria\n\n- **AC-1 It works**\n  - Given a thing\n',
@@ -58,12 +58,17 @@ function stage(on: any) {
     }
     if (e.argv[1] !== 'list') return ok('[]')
     world.bdLists += 1
+    const question = e.argv.slice(e.argv.indexOf('--readonly') + 1)
+    world.questions.push(question)
     if (world.fails) return { value: { exitCode: 1, stdout: '', stderr: 'locked' } }
-    const answer = JSON.stringify([
-      { id: 'ex-epic', title: 'Epic', status: 'open', issue_type: 'epic' },
-      { id: 'ex-m1', title: 'Phase 1 Milestone', status: 'open' },
-      { id: 'ex-t1', title: world.title, status: 'in_progress' },
-    ])
+    const all = [
+      { id: 'ex-epic', title: 'Epic', issue_type: 'epic' },
+      { id: 'ex-m1', title: 'Phase 1 Milestone' },
+      { id: 'ex-t1', title: world.title, parent: 'ex-epic' },
+    ].map(issue => ({ ...issue, status: world.closed.includes(issue.id) ? 'closed' : issue.id === 'ex-t1' ? 'in_progress' : 'open' }))
+    const value = question.at(-1)!
+    const answer = JSON.stringify(all.filter(issue =>
+      question.includes('--parent') ? issue.parent === value : question.includes('--id') ? value.split(',').includes(issue.id) : issue.status !== 'closed'))
     world.onList?.()
     return ok(answer)
   })
@@ -146,5 +151,18 @@ describe('when the band reads beads', () => {
     expect(await band($)).toMatch(/First title/)
     await clock.advance(2 * MINUTE)
     expect(await band($)).toMatch(/Second title/)
+  })
+
+  test('bd is asked by id only for the named issues no other list holds', async ($, on) => {
+    const { world, clock } = stage(on)
+    await start($, clock)
+    const byId = () => world.questions.filter(question => question.includes('--id')).map(question => question.at(-1))
+    expect(byId()).toEqual([])
+
+    // The milestone closes and is not under the epic: neither list has it now.
+    Object.assign(world, { manifest: 'root-2', closed: ['ex-t1', 'ex-m1'] })
+    await clock.advance(MINUTE)
+    expect(byId()).toEqual(['ex-m1'])
+    expect(await band($)).toMatch(/Phase 1\/1 done/)
   })
 })

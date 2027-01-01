@@ -375,13 +375,11 @@ async function read($) {
   const otherPlans = (await planNames($, root, worktrees)).filter(name => name !== plan.name)
 
   if (hasBeadsTasks(plan.fm)) {
-    const ids = planIds(plan.fm)
-    const named = await bdList($, where, ['--all', '--id', ids.join(',')])
     // Every issue under the epic belongs to the plan, follow-ups included.
     const epic = plan.fm.beads_epic
     const children = typeof epic === 'string' && epic !== '' ? await bdList($, where, ['--all', '--parent', epic]) : []
-    const issues = [...named, ...children]
     const openIssues = plan.openIssues ?? (await bdList($, where, ['--status', 'open,in_progress,blocked']))
+    const issues = [...(await namedIssues($, where, planIds(plan.fm), [...children, ...openIssues])), ...children]
     const commits = await gitLog($, where, plan.fm)
     const state = planState({ fm: plan.fm, issues, openIssues })
     const comments = state === null ? {} : await readComments($, where, state)
@@ -557,7 +555,7 @@ async function choosePlan($, root, worktrees, session = null) {
   if (beads.length > 0) {
     openIssues = await bdList($, root, ['--status', 'open,in_progress,blocked'])
     const allIds = [...new Set(beads.flatMap(one => planIds(one.fm)))]
-    named = allIds.length === 0 ? [] : await bdList($, root, ['--all', '--id', allIds.join(',')])
+    named = await namedIssues($, root, allIds, openIssues)
   }
   let now = null
   try {
@@ -749,6 +747,17 @@ async function discoverPlans($, roots) {
     }
   }
   return { beads, planning }
+}
+
+/**
+ * The issues with these ids, taken from the lists already read and asked of bd
+ * only for the rest: sessions share those lists, and few share a list of ids.
+ */
+async function namedIssues($, root, ids, known) {
+  const byId = new Map(known.map(issue => [issue.id, issue]))
+  const missing = ids.filter(id => !byId.has(id))
+  const asked = missing.length === 0 ? [] : await bdList($, root, ['--all', '--id', missing.join(',')])
+  return [...ids.filter(id => byId.has(id)).map(id => byId.get(id)), ...asked]
 }
 
 async function bdListOrEmpty($, root, filters) {
