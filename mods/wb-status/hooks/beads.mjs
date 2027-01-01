@@ -24,6 +24,9 @@
 // how often all the sessions together ask, and how late a band can be: one
 // poll plus 30 seconds.
 //
+// When bd does not answer, the newest answer anyone has stands in for it, however
+// old, and the rest of that reading does not wait for bd again where it need not.
+//
 // The host reads $.noun.method(...) from source, so they are spelled
 // literally, and helpers that take $ are top-level functions.
 
@@ -46,6 +49,22 @@ const databases = new Map()
 let wroteAt = 0
 let forgotAt = 0
 let isSwept = false
+// Whether bd failed to answer during this reading.
+let isMissed = false
+
+/** A new reading: bd is given another chance to answer. */
+export function beginReading() {
+  isMissed = false
+}
+
+/** bd did not answer something this reading asked. */
+export function noteMiss() {
+  isMissed = true
+}
+
+export function hasMissed() {
+  return isMissed
+}
 
 /** Ask bd again for everything, whatever the manifest says. */
 export async function forgetAnswers($) {
@@ -81,14 +100,25 @@ export async function bdList($, root, filters) {
   const now = await timeNow($)
   if (manifest === null || now === null) return await askBd($, root, filters)
   const database = databases.get(root)
-  let answer = answers.get(key) ?? null
-  if (!isGood(answer, manifest, now)) answer = await readShared($, database, filters)
-  if (!isGood(answer, manifest, now)) {
-    answer = { manifest, at: now, issues: await askBd($, root, filters) }
-    await leaveShared($, database, filters, answer)
+  const held = answers.get(key) ?? null
+  if (isGood(held, manifest, now)) return held.issues
+  const left = await readShared($, database, filters)
+  if (isGood(left, manifest, now)) {
+    answers.set(key, left)
+    return left.issues
   }
-  answers.set(key, answer)
-  return answer.issues
+  const older = held !== null && (left === null || held.at > left.at) ? held : left
+  if (isMissed && older !== null) return older.issues
+  try {
+    const answer = { manifest, at: now, issues: await askBd($, root, filters) }
+    answers.set(key, answer)
+    await leaveShared($, database, filters, answer)
+    return answer.issues
+  } catch (error) {
+    noteMiss()
+    if (older === null) throw error
+    return older.issues
+  }
 }
 
 /** The answer another session left for this question, or null. */
@@ -158,7 +188,7 @@ async function readManifest($, root) {
 /** Where bd keeps the database it opens from `root` (one for all worktrees), asked of bd once per root. */
 async function databaseOf($, root) {
   if (databases.has(root)) return databases.get(root)
-  const { exitCode, stdout } = await $.process.run(['bd', 'where', '--json', '--readonly'], { cwd: root, timeoutMs: 15000 })
+  const { exitCode, stdout } = await $.process.run(['bd', 'where', '--json', '--readonly'], { cwd: root, timeoutMs: BD_WAIT_MS })
   if (exitCode !== 0) return null
   const text = String(stdout)
   const path = String(JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)).database_path ?? '')
